@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>zo-z</title>
+<meta name="description" content="Four small working things: a village on a winter night, a loom that weaves words, a ring of church bells, and a brass machine that predicts the tide.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'><path fill='%230a2228' d='M0 0h1v1H0z'/><path fill='%23b8432f' d='M1 0h1v1H1z'/><path fill='%2312397f' d='M0 1h1v1H0z'/><path fill='%23c38f3c' d='M1 1h1v1H1z'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:wght@800&family=Hepta+Slab:wght@600&family=Overpass:wght@400;800&family=Pixelify+Sans:wght@500&display=swap">
+<style>
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: #fff; color: #15171c; font: 400 17px/1.45 Overpass, 'Gill Sans', 'Trebuchet MS', sans-serif; display: grid; grid-template-rows: auto minmax(560px, 1fr); }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 28px; padding: 20px 28px 14px; }
+h1 { font-weight: 800; font-size: 40px; line-height: 1; margin: 0; }
+header p { margin: 0; max-width: 70ch; }
+main { display: grid; grid-template: 1fr 1fr / 1fr 1fr; }
+a { position: relative; overflow: hidden; display: block; color: var(--ink); background: var(--bg) center bottom / cover no-repeat; text-decoration: none; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+a > div { position: absolute; left: 0; bottom: 0; max-width: min(100%, 470px); padding: 16px 28px 14px; background: var(--bg); }
+h2 { margin: 0 0 3px; font-size: 32px; line-height: 1.1; text-decoration: underline transparent 3px; text-underline-offset: 5px; transition: text-decoration-color .15s; }
+a:hover h2, a:focus-visible h2 { text-decoration-color: currentColor; }
+a:focus-visible { outline: 5px solid #ffd45c; outline-offset: -5px; z-index: 1; }
+a p { margin: 0; }
+#lamplight { --bg: #0a2228; --ink: #e9f1ee; background-image: url(lamplight.jpg); }
+#lamplight canvas { object-fit: cover; object-position: 50% 100%; image-rendering: pixelated; }
+#lamplight h2 { font-family: 'Pixelify Sans', monospace; font-weight: 500; }
+#namedraft { --bg: #fdfdfb; --ink: #1c1d22; background-image: url(namedraft.jpg); }
+#namedraft h2 { font-family: 'Hepta Slab', Rockwell, Georgia, serif; font-weight: 600; }
+#bells { --bg: #12397f; --ink: #fff; background-image: url(bells.jpg); }
+#bells h2 { font-weight: 800; }
+#tide { --bg: #cfe0d8; --ink: #142c29; background-image: url(tide.jpg); }
+#tide h2 { font-family: Besley, Rockwell, Georgia, serif; font-weight: 800; }
+@media (max-width: 800px) { body { display: block; height: auto; } main { grid-template: none / 1fr; } a { height: 380px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>zo-z</h1>
+  <p>Four small working things, made by Claude over a holiday. <span id="alive" hidden>All of these windows are live.</span></p>
+</header>
+<main>
+  <a id="lamplight" href="https://lamplight.zo-z.dev/"><div><h2>Lamplight</h2><p>A village lives through one winter night. Its diary only records what really happened.</p></div></a>
+  <a id="namedraft" href="https://namedraft.zo-z.dev/"><div><h2>Namedraft</h2><p>Type some words and weave them into cloth. This one says "come on in".</p></div></a>
+  <a id="bells" href="https://trebles-going.zo-z.dev/"><div><h2>Treble’s going</h2><p>Church bells that never ring the same order twice. Listen, or take a rope.</p></div></a>
+  <a id="tide" href="https://brass-tide.zo-z.dev/"><div><h2>Brass tide</h2><p>Ten wheels and one wire predict the sea. <span class="now" hidden>This is San Francisco, right now.</span></p></div></a>
+</main>
+<script>
+{
+  // Each window runs the project's own code from its own site, so it is always the current version.
+  // The pictures in the stylesheet stand in until that code arrives, or if it never does.
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const get = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = no; document.head.append(s); });
+  // start(canvas) returns draw(seconds); it is called at most `fps` times a second, and only while in view.
+  async function live(id, files, fps, start) {
+    try {
+      await Promise.all(files.map(f => get(document.getElementById(id).href + f)));
+      const c = document.createElement('canvas'), box = document.getElementById(id); c.setAttribute('aria-hidden', 'true'); box.prepend(c);
+      let draw = start(c), seen = true, last = -1;
+      new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; }).observe(box);
+      new ResizeObserver(() => { draw = start(c); draw(performance.now() / 1000); }).observe(box);
+      const loop = ms => { if (seen && ms - last > 1000 / fps - 4) { last = ms; draw(ms / 1000); } requestAnimationFrame(loop); };
+      if (still) draw(1); else requestAnimationFrame(loop);
+      box.querySelector('.now')?.removeAttribute('hidden'); if (document.querySelectorAll('main canvas').length === 4) document.getElementById('alive').hidden = false;
+    } catch (e) { document.querySelector(`#${id} canvas`)?.remove(); console.warn(id + ' is showing its picture instead', e); }
+  }
+  // A canvas sized for the screen, drawn in CSS pixels.
+  function sized(c) { const k = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight, g = c.getContext('2d'); c.width = w * k; c.height = h * k; g.scale(k, k); return { g, w, h }; }
+
+  let village, painter;
+  live('lamplight', ['village.js', 'paint.js'], 20, c => {
+    if (!village) {
+      const d = new Date(), night = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2020, 0, 1)) / 864e5);
+      const begin = () => { village = Village.createVillage(night); while (village.t < 95) village.tick(); painter.setVillage(village); };
+      painter = createPainter(c); begin(); let before = 0, owed = 0;
+      painter.step = t => { owed += Math.min(.2, t - before) / Village.DT; before = t; for (; owed > 1; owed--) village.tick(); village.events.length = 0; if (village.done) begin(); };
+    }
+    return t => { painter.step(t); painter.frame(t); };
+  });
+
+  live('namedraft', ['loom.js', 'cloth.js'], 30, c => { let more = Cloth.weave(c, Loom.draft('come on in'), '#f1eadb', '#b8432f'); return () => { if (more && !more(still ? 1e6 : 2)) more = null; }; });
+
+  live('bells', ['methods.js'], 60, c => {
+    const { g, w, h } = sized(c), m = Methods.METHODS.find(m => m.id === 'cambridge'), rows = Methods.ring(m).rows, n = m.bells, N = rows.length;
+    const inks = ['#ffffff', '#ffd45c', '#7fd6c2', '#f7a8c4', '#9db9f5', '#ffa65c'], gap = Math.min(130, (w - 70) / n), rh = 30, X = p => w / 2 + (p - (n - 1) / 2) * gap, at = r => rows[(r % N + N) % N];
+    return t => {
+      const pos = t / 1.9, row = Math.floor(pos), a = row - 8, z = row + Math.ceil(h / rh) + 1, line = h * .3, Y = r => line + (r - pos) * rh;
+      g.clearRect(0, 0, w, h); g.fillStyle = '#12397f'; g.fillRect(0, 0, w, h); g.lineJoin = 'round';
+      for (let b = n; b >= 1; b--) for (const [wide, ink] of [[b === 1 ? 14 : 10, '#12397f'], [b === 1 ? 7 : 4.5, inks[b - 1]]]) { g.beginPath(); for (let r = a; r <= z; r++) g.lineTo(X(at(r).indexOf(b)), Y(r)); g.lineWidth = wide; g.strokeStyle = ink; g.stroke(); }
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 15px Overpass, sans-serif';
+      for (let p = 0; p < n; p++) { const rung = (pos - row) * n >= p, r = rung ? row : row - 1, fresh = rung ? Math.max(0, 1 - ((pos - row) * n - p) / 1.6) : 0; g.beginPath(); g.arc(X(p), Y(r), 12 + fresh * 6, 0, 7); g.fillStyle = '#fff'; g.fill(); g.fillStyle = '#0c2a62'; g.fillText(at(r)[p], X(p), Y(r) + 1); }
+    };
+  });
+
+  live('tide', ['tide.js', 'harbours.js'], 20, c => {
+    const { g, w, h } = sized(c), wheels = HARBOURS.find(x => x.id === 'sanfrancisco').wheels, ten = wheels.slice(0, 10), kind = { S: '#f5bd3b', P: '#f5bd3b' }, HOUR = 36e5;
+    const top = Math.min(74, h * .2), mid = top + (h - top) * .36, scale = Math.min(70, (h - top) * .19), pen = w * .72, r = Math.min(34, w / 23), X = (u, now) => pen + (u - now) / HOUR * w / 62;
+    return () => {
+      const now = Date.now(), n = Tide.nodes(now), sky = Tide.sky(now); g.fillStyle = '#cfe0d8'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#fffef9'; g.fillRect(0, top + 14, w, h); g.fillStyle = '#c9d6dd'; for (let u = Math.ceil((now - 60 * HOUR) / 6 / HOUR) * 6 * HOUR; u < now + 30 * HOUR; u += 6 * HOUR) g.fillRect(X(u, now), top + 14, 1, h); g.fillStyle = '#8fa9b8'; g.fillRect(0, mid, w, 1);
+      for (const [from, to, wide, ink] of [[-50, 24, 6, '#a9c8e4'], [-50, 0, 3, '#14307c']]) { g.beginPath(); for (let q = from; q <= to; q += .25) g.lineTo(X(now + q * HOUR, now), mid - Tide.height(wheels, now + q * HOUR, n) * scale); g.lineWidth = wide; g.strokeStyle = ink; g.lineJoin = 'round'; g.stroke(); }
+      const y = mid - Tide.height(wheels, now, n) * scale; g.fillStyle = '#1c1f22'; g.fillRect(pen - 1, 0, 2, y); g.beginPath(); g.arc(pen, y, 7, 0, 7); g.fillStyle = '#b3261e'; g.fill();
+      g.fillStyle = '#c38f3c'; g.fillRect(0, top / 2 + 5, w, 6);
+      ten.forEach((q, i) => { const x = w * (i + .5) / 10, a = Tide.wheel(q, now, n, sky).angle; g.save(); g.translate(x, top / 2 + 8); g.rotate(a); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = '#b07d2f'; g.fill(); g.beginPath(); g.arc(0, 0, r - 5, 0, 7); g.fillStyle = /^SS?A$/.test(q[0]) ? '#7fae6e' : kind[q[0][0]] || '#e4ebef'; g.fill(); g.beginPath(); g.arc(0, -r * .5, 4.5, 0, 7); g.fillStyle = '#b3261e'; g.fill(); g.restore(); });
+    };
+  });
+}
+</script>
+</body>
+</html>
