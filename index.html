@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>zo-z</title>
-<meta name="description" content="Six small working things: a village on a winter night, a lighthouse that brings the boats home, a loom that weaves words, a ring of church bells, a brass machine that predicts the tide, and a pond of evolving swimmers.">
+<meta name="description" content="Seven small working things: a village on a winter night, a lighthouse that brings the boats home, a night train full of strangers, a loom that weaves words, a ring of church bells, a brass machine that predicts the tide, and a pond of evolving swimmers.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'><path fill='%230a2228' d='M0 0h1v1H0z'/><path fill='%23b8432f' d='M1 0h1v1H1z'/><path fill='%2312397f' d='M0 1h1v1H0z'/><path fill='%23c38f3c' d='M1 1h1v1H1z'/></svg>">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:wght@800&family=Hepta+Slab:wght@600&family=Overpass:wght@400;800&family=Pixelify+Sans:wght@500&display=swap">
@@ -14,13 +14,14 @@ body { margin: 0; background: #fff; color: #15171c; font: 400 17px/1.45 Overpass
 header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 28px; padding: 20px 28px 14px; }
 h1 { font-weight: 800; font-size: 40px; line-height: 1; margin: 0; }
 header p { margin: 0; max-width: 100ch; }
-main { display: grid; grid-template: 1fr 1fr / repeat(4, 1fr); }
-#lamplight, #lighthouse { grid-column: span 2; }
+main { display: grid; grid-template: 1fr 1fr / repeat(12, 1fr); }
+main > a { grid-column: span 3; }
+#lamplight, #lighthouse, #train { grid-column: span 4; }
 a { position: relative; overflow: hidden; display: block; color: var(--ink); background: var(--bg) center bottom / cover no-repeat; text-decoration: none; }
 canvas, iframe { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border: 0; }
 iframe { pointer-events: none; }
-a > div { position: absolute; left: 0; bottom: 0; max-width: min(100%, 470px); padding: 16px 28px 14px; background: var(--bg); }
-#namedraft > div, #bells > div, #tide > div, #colony > div { right: 0; max-width: none; }
+a > div { position: absolute; left: 0; bottom: 0; padding: 16px 28px 14px; background: var(--bg); }
+a > div { right: 0; }
 #namedraft > div, #bells > div, #tide > div, #colony > div { min-height: 142px; }
 h2 { margin: 0 0 3px; font-size: 32px; line-height: 1.1; text-decoration: underline transparent 3px; text-underline-offset: 5px; transition: text-decoration-color .15s; }
 a:hover h2, a:focus-visible h2 { text-decoration-color: currentColor; }
@@ -30,8 +31,11 @@ a p { margin: 0; }
 #lamplight canvas { object-fit: cover; object-position: 50% 100%; image-rendering: pixelated; }
 #lamplight h2 { font-family: 'Pixelify Sans', monospace; font-weight: 500; }
 #lighthouse { --bg: #0d1a2d; --ink: #e9eef4; background-image: url(lighthouse.jpg); }
-#lighthouse canvas { object-fit: cover; object-position: 50% 45%; image-rendering: pixelated; }
+#lighthouse canvas { object-fit: cover; object-position: 12% 45%; image-rendering: pixelated; }
 #lighthouse h2 { font-family: 'Pixelify Sans', monospace; font-weight: 500; }
+#train { --bg: #1c1620; --ink: #f3ece4; background-image: url(night-train.jpg); }
+#train canvas { object-fit: cover; object-position: 88% 80%; image-rendering: pixelated; inset: -46px 0 auto; }
+#train h2 { font-family: 'Pixelify Sans', monospace; font-weight: 500; }
 #namedraft { --bg: #fdfdfb; --ink: #1c1d22; background-image: url(namedraft.jpg); }
 #namedraft h2 { font-family: 'Hepta Slab', Rockwell, Georgia, serif; font-weight: 600; }
 #bells { --bg: #12397f; --ink: #fff; background-image: url(bells.jpg); }
@@ -46,11 +50,12 @@ a p { margin: 0; }
 <body>
 <header>
   <h1>zo-z</h1>
-  <p>Six small working things, made over a holiday: five by Claude, and Colony by Astra. <span id="alive" hidden>All of these windows are live.</span></p>
+  <p>Seven small working things, made over a holiday: six by Claude, and Colony by Astra. <span id="alive" hidden>All of these windows are live.</span></p>
 </header>
 <main>
   <a id="lamplight" href="https://lamplight.zo-z.dev/"><div><h2>Lamplight</h2><p>A village lives through one winter night. Its diary only records what really happened.</p></div></a>
   <a id="lighthouse" href="lighthouse/"><div><h2>Lighthouse</h2><p>Six boats steer home by the light alone. The keeper minds it, unless you would like to.</p></div></a>
+  <a id="train" href="night-train/"><div><h2>Night train</h2><p>Strangers talk, share supper and fall asleep. Wake them before their stop.</p></div></a>
   <a id="namedraft" href="https://namedraft.zo-z.dev/"><div><h2>Namedraft</h2><p>Type some words and weave them into cloth. This one says "come on in".</p></div></a>
   <a id="bells" href="https://trebles-going.zo-z.dev/"><div><h2>Treble’s going</h2><p>Church bells that never ring the same order twice. Listen, or take a rope.</p></div></a>
   <a id="tide" href="https://brass-tide.zo-z.dev/"><div><h2>Brass tide</h2><p>Ten wheels and one wire predict the sea. <span class="now" hidden>This is San Francisco, right now.</span></p></div></a>
@@ -81,7 +86,7 @@ a p { margin: 0; }
   function sized(c) { const k = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight, g = c.getContext('2d'); c.width = w * k; c.height = h * k; g.scale(k, k); return { g, w, h }; }
 
   let village, painter;
-  live('lamplight', ['village.js', 'paint.js'], 20, c => {
+  live('lamplight', ['village.js', 'paint.js'], 12, c => {
     if (!village) {
       const d = new Date(), night = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2020, 0, 1)) / 864e5);
       const begin = () => { village = Village.createVillage(night); while (village.t < 95) village.tick(); painter.setVillage(village); };
@@ -92,7 +97,7 @@ a p { margin: 0; }
   });
 
   let sea, seaPainter;
-  live('lighthouse', ['village.js', 'tide.js', 'eastport.js', 'sea.js', 'paint.js'], 20, c => {
+  live('lighthouse', ['../pixels.js', 'village.js', 'tide.js', 'eastport.js', 'sea.js', 'paint.js'], 12, c => {
     if (!sea) {
       const d = new Date(), night = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2020, 0, 1)) / 864e5);
       const begin = () => { sea = Sea.createNight(night); while (sea.t < 95) sea.tick(); seaPainter.setNight(sea); };
@@ -100,6 +105,17 @@ a p { margin: 0; }
       seaPainter.step = t => { owed += Math.min(.2, t - before) / Sea.DT; before = t; for (; owed > 1; owed--) sea.tick(); sea.events.length = 0; if (sea.done) begin(); };
     }
     return t => { seaPainter.step(t); seaPainter.frame(t); };
+  });
+
+  let rail, railPainter;
+  live('train', ['../pixels.js', '../lighthouse/village.js', '../lighthouse/tide.js', '../lighthouse/eastport.js', '../lighthouse/sea.js', 'train.js', 'paint.js'], 20, c => {
+    if (!rail) {
+      const d = new Date(), night = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2020, 0, 1)) / 864e5);
+      const begin = () => { rail = Train.createTrain(night); while (rail.t < 95) rail.tick(); railPainter.setNight(rail); };
+      railPainter = createTrainPainter(c); begin(); let before = 0, owed = 0;
+      railPainter.step = t => { owed += Math.min(.2, t - before) / Train.DT; before = t; for (; owed > 1; owed--) rail.tick(); rail.events.length = 0; if (rail.done) begin(); };
+    }
+    return t => { railPainter.step(t); railPainter.frame(t); };
   });
 
   live('namedraft', ['loom.js', 'cloth.js'], 30, c => { let more = Cloth.weave(c, Loom.draft('come on in'), '#f1eadb', '#b8432f'); return () => { if (more && !more(still ? 1e6 : 2)) more = null; }; });

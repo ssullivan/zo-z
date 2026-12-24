@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Night train</title>
+<meta name="description" content="A pixel-art steam train crosses the country on a winter night, ten stations from dusk to dawn. Strangers get talking, share their food and fall asleep. Only somebody who knows where they are going can wake them in time.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><rect width='8' height='8' fill='%2318141f'/><rect y='1' width='8' height='5' fill='%237a2430'/><rect x='1' y='2' width='2' height='2' fill='%23ffcf74'/><rect x='5' y='2' width='2' height='2' fill='%23ffcf74'/><rect x='1' y='6' width='2' height='1' fill='%23aaa'/><rect x='5' y='6' width='2' height='1' fill='%23aaa'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;1,400&family=Pixelify+Sans:wght@500&display=swap">
+<style>
+:root { color-scheme: dark; --deep: #1c1620; --ink: #f3ece4; --soft: #b9a9ae; --key: #3a2430; --lamp: #ffcf74; --warn: #ff8a70; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--deep); color: var(--ink); font: 17px/1.4 Alegreya, Georgia, serif; display: grid; grid-template-rows: minmax(0, 1fr) 252px; }
+#stage { position: relative; overflow: hidden; }
+#view { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 50% 74%; image-rendering: pixelated; }
+.hot { cursor: pointer; }
+#tip { position: absolute; z-index: 2; pointer-events: none; background: var(--deep); padding: 4px 10px 5px; font-size: 16px; max-width: 320px; width: max-content; transform: translate(-50%, -100%); }
+#below { display: grid; grid-template-columns: minmax(440px, 5fr) 330px minmax(0, 6fr); gap: 32px; width: 100%; max-width: 1400px; margin: 0 auto; padding: 16px 24px; }
+.head { display: flex; align-items: baseline; gap: 16px; }
+h1, #time { font: 500 36px/1 'Pixelify Sans', 'Courier New', monospace; margin: 0; white-space: nowrap; }
+#time { font-size: 30px; }
+#date { flex: 1; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#now { margin: 6px 0 12px; min-height: 48px; color: var(--soft); }
+#now.ask { color: var(--lamp); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+button { font: inherit; color: var(--ink); background: var(--key); border: 0; min-height: 42px; padding: 0 13px; cursor: pointer; white-space: nowrap; }
+button:hover { background: #553444; }
+button[aria-pressed=true] { background: var(--ink); color: var(--deep); }
+button:focus-visible, #log:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+#next.ready { background: var(--lamp); color: #2a1c05; }
+figure { margin: 0; }
+#plan { width: 330px; height: 172px; display: block; }
+figcaption { font-size: 14.5px; line-height: 1.25; color: var(--soft); margin-top: 6px; }
+#log { overflow-y: auto; margin: 0; padding: 0 12px 0 0; list-style: none; scrollbar-color: #6a4656 transparent; }
+#log li { display: grid; grid-template-columns: 56px minmax(0, 1fr); padding: 4px 0; color: var(--soft); }
+#log li:last-child { color: var(--ink); }
+#log time { font-variant-numeric: tabular-nums lining-nums; }
+@media (max-width: 1080px) { body { height: auto; grid-template-rows: 56vh auto; } #below { grid-template-columns: minmax(0, 1fr) 330px; } #log { grid-column: 1 / -1; height: 280px; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="view" role="img" aria-label="A steam train crossing a snowy country at night. The log below says what happens."></canvas>
+</div>
+<div id="tip" hidden></div>
+<div id="below">
+  <div>
+    <div class="head"><h1>Night train</h1><span id="date"></span><span id="time">16:00</span></div>
+    <p id="now" aria-live="polite"></p>
+    <div class="row">
+      <button id="hold" aria-pressed="false" title="The train will not leave the next platform until you let it">Hold the train</button>
+      <button id="whistle" title="W">Whistle</button>
+      <button id="lamps">Lamps down</button>
+      <button id="sound" aria-pressed="false">Sound</button>
+    </div>
+    <div class="row">
+      <button id="play">Pause</button>
+      <button id="speed">Speed 1×</button>
+      <button id="skip">Next station</button>
+      <button id="next">Another night</button>
+    </div>
+  </div>
+  <figure>
+    <canvas id="plan" role="img" aria-label="Plan of the seats"></canvas>
+    <figcaption>A line joins people who have told each other where they are going. Click a sleeper to wake them.</figcaption>
+  </figure>
+  <ol id="log" tabindex="0" aria-label="The night's log"></ol>
+</div>
+<script src="../pixels.js"></script>
+<script src="../lighthouse/village.js"></script>
+<script src="../lighthouse/tide.js"></script>
+<script src="../lighthouse/eastport.js"></script>
+<script src="../lighthouse/sea.js"></script>
+<script src="train.js"></script>
+<script src="paint.js"></script>
+<script src="sound.js"></script>
+<script>
+{
+  const { createTrain, STOPS, COACHES, SEATS, DT, clock } = Train, { W, H } = createTrainPainter, $ = id => document.getElementById(id), hex = c => '#' + c.toString(16).padStart(6, '0');
+  const view = $('view'), plan = $('plan'), tip = $('tip'), painter = createTrainPainter(view), sound = createTrainSound(), SPEEDS = [1, 3, 10], still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let S, playing = !still, speed = 0, written = 0, owed = 0, last = 0, drawn = 0, mouse = null, over = null, shown = '', said = '', clockTime = 0;
+
+  const today = () => { const d = new Date(); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2020, 0, 1)) / 864e5); };
+  const fromHash = () => { const m = /^#night-(\d{1,6})$/.exec(location.hash); return m ? +m[1] : today(); };
+  function begin(n) { S = createTrain(n); painter.setNight(S); written = 0; owed = 0; $('log').textContent = ''; $('next').classList.remove('ready'); said = ''; $('date').textContent = S.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); window.train = S; }
+  function write() { const d = $('log'); if (written === S.log.length) return; const stay = d.scrollHeight - d.scrollTop - d.clientHeight > 40; for (; written < S.log.length; written++) { const e = S.log[written], li = document.createElement('li'), t = document.createElement('time'), s = document.createElement('span'); t.textContent = e.time; s.textContent = e.text; li.append(t, s); d.append(li); } if (!stay) d.scrollTop = d.scrollHeight; }
+  const run = n => { while (n-- > 0) S.tick(); };
+
+  // ---- the plan: two coaches, eight bays, sixteen seats, front of the train to the right
+  const PW = 330, PH = 172, ratio = Math.min(2, devicePixelRatio || 1), pg = plan.getContext('2d'); plan.width = PW * ratio; plan.height = PH * ratio;
+  const spot = s => ({ x: PW - 12 - (s.bay % 4) * 77 - (s.side ? 56 : 20), y: s.coach ? 128 : 42 });
+  const sleeperAtRisk = p => !p.awake && !p.over && p.to === S.stop && !S.standing;
+  function drawPlan() {
+    const g = pg; g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, PW, PH); g.textAlign = 'center'; g.textBaseline = 'middle';
+    COACHES.forEach((r, c) => { const y = c ? 90 : 4; g.fillStyle = '#4d1a26'; g.fillRect(0, y, PW, 78); g.fillStyle = S.dim ? '#4a3323' : '#6b4a2c'; for (let b = 0; b < 4; b++) g.fillRect(PW - 12 - b * 77 - 72, y + 8, 68, 62); });
+    const seated = S.people.filter(p => p.state === 'seated' && p.seat && p.seat.i >= 0);
+    for (const p of seated) { const q = S.facing(p); if (!q || q.id < p.id || !(p.knows.has(q.id) && q.knows.has(p.id))) continue; const a = spot(p.seat), b = spot(q.seat), talking = S.t < p.talk; g.strokeStyle = talking ? '#fff' : '#ffcf74'; g.lineWidth = talking ? 3 : 2; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+    g.font = "15px Alegreya, Georgia, serif"; for (const p of seated) { const a = spot(p.seat), risk = sleeperAtRisk(p); g.globalAlpha = p.awake || risk ? 1 : .55; g.fillStyle = hex(p.coat); g.beginPath(); g.arc(a.x, a.y, p.small ? 7 : 9.5, 0, 7); g.fill(); if (risk) { g.strokeStyle = '#ff5a40'; g.lineWidth = 3; g.beginPath(); g.arc(a.x, a.y, 13 + Math.sin(clockTime * 5) * 1.5, 0, 7); g.stroke(); } g.globalAlpha = 1; g.fillStyle = risk ? '#ffb0a0' : p.awake ? '#f3ece4' : '#b9a9ae'; g.textAlign = p.seat.side ? 'left' : 'right'; g.fillText(p.name, a.x + (p.seat.side ? -13 : 13), a.y + (p.seat.side ? 22 : -21)); g.textAlign = 'center'; if (!p.awake) { g.fillStyle = '#fff'; g.fillText('z', a.x, a.y - 1); } }
+  }
+  const onPlan = e => { const r = plan.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return S.people.find(p => p.state === 'seated' && p.seat && p.seat.i >= 0 && Math.hypot(spot(p.seat).x - x, spot(p.seat).y - y) < 17); };
+
+  // ---- pointing at things. The picture is drawn like object-fit: cover, held at 74% down
+  function toPicture(e) { const r = view.getBoundingClientRect(), k = Math.max(r.width / W, r.height / H); return { x: (e.clientX - r.left - (r.width - W * k) * .5) / k, y: (e.clientY - r.top - (r.height - H * k) * .74) / k }; }
+  const inPicture = p => S.people.filter(q => q.state === 'seated' && q.seat.i >= 0 ? Math.abs(painter.seatX(q) - p.x) < 5 && p.y > 162 && p.y < 184 : ['waiting', 'toDoor', 'off', 'running', 'left'].includes(q.state) && Math.abs(painter.where(q.x) - p.x) < 5 && p.y > 196 && p.y < 215).sort((a, b) => Math.abs((a.seat ? painter.seatX(a) : painter.where(a.x)) - p.x) - Math.abs((b.seat ? painter.seatX(b) : painter.where(b.x)) - p.x))[0];
+  function describe(p) {
+    if (!p) return ''; const who = `${p.name}, ${p.who}`; if (p.state === 'off') return `${who}, getting down`; if (p.state === 'left') return `${who}. Missed it`;
+    const bound = p.changing ? `carried past ${STOPS[p.home].name}, changing at Cold Ash` : p.over ? `carried past ${STOPS[p.home].name}` : `for ${STOPS[p.to].name}, ${p.why}`; if (p.state !== 'seated') return `${who}, ${bound}`;
+    const q = S.facing(p), doing = !p.awake ? 'Asleep' : S.music && S.music.who === p ? 'Playing' : q && S.t < p.talk ? `Talking to ${q.name}` : p.tired > .8 ? 'Nodding' : 'Looking out of the window'; return `${who}, ${bound}. ${doing}${!p.awake && q ? q.knows.has(p.id) ? `. ${q.name} knows the stop` : `. ${q.name} has not asked where to` : ''}`;
+  }
+  const at = e => ({ x: e.clientX, y: e.clientY });
+  view.addEventListener('pointermove', e => { over = () => inPicture(toPicture(e)); mouse = at(e); }); plan.addEventListener('pointermove', e => { over = () => onPlan(e); mouse = at(e); });
+  for (const c of [view, plan]) c.addEventListener('pointerleave', () => { over = null; });
+  view.addEventListener('click', e => { const p = inPicture(toPicture(e)); if (p) S.nudge(p); }); plan.addEventListener('click', e => { const p = onPlan(e); if (p) S.nudge(p); });
+
+  $('hold').onclick = () => { S.hold = !S.hold; }; const whistle = () => { if (!S.done) S.whistle('You'); }; $('whistle').onclick = whistle; $('lamps').onclick = () => { S.dim = !S.dim; S.lampsSet = true; };
+  addEventListener('keydown', e => { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'w') whistle(); });
+  function setPlay(v) { playing = v; $('play').textContent = v ? 'Pause' : 'Play'; } $('play').onclick = () => setPlay(!playing);
+  $('speed').onclick = () => { speed = (speed + 1) % SPEEDS.length; $('speed').textContent = `Speed ${SPEEDS[speed]}×`; };
+  $('skip').onclick = () => { S.hold = false; const s = S.stop; let n = 0; while (!S.done && n++ < 1e4 && (S.standing ? S.stop === s : true)) S.tick(); S.events.length = 0; };
+  $('sound').onclick = () => $('sound').setAttribute('aria-pressed', sound.toggle());
+  $('next').onclick = () => { const day = Math.random() < .25 ? (Math.random() < .5 ? 24 : 31) : 1 + Math.floor(Math.random() * 62), n = Math.round((Date.UTC(2020 + Math.floor(Math.random() * 27), 11, day) - Date.UTC(2020, 0, 1)) / 864e5); history.replaceState(null, '', '#night-' + n); begin(n); setPlay(true); };
+  addEventListener('hashchange', () => begin(fromHash()));
+
+  const joined = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  function status() {
+    let text, ask = false; const st = S.next(), risk = S.people.filter(p => p.state === 'seated' && sleeperAtRisk(p)), due = S.expected(), left = st.at - S.x;
+    if (S.done || S.finished) text = 'Eastmere. End of the line.';
+    else if (S.digging) text = 'Stuck in a drift. They are digging.';
+    else if (S.standing) { if (due || S.runner) { ask = true; const p = S.runner || due; text = S.runner ? `${p.name} is running for the train.` : `${p.name} has a ticket from ${st.name} and is not here yet. ${S.hold ? 'You are holding the train.' : 'Hold the train?'}`; } else text = `${st.name}. ${S.hold && S.t > st.dep ? 'You are holding the train.' : S.t > st.dep + 1 ? 'Due away at ' + clock(st.dep) + '.' : 'Leaves at ' + clock(st.dep) + '.'}`; }
+    else { text = `Next stop ${st.name}, due ${clock(st.arr)}.`; if (risk.length) { ask = left < 1500; text += ` ${joined(risk.map(p => p.name))} ${risk.length > 1 ? 'are' : 'is'} getting off there, and ${risk.length > 1 ? 'are' : 'is'} asleep.`; } else if (S.music) text += ` ${S.music.who.name} is playing the fiddle.`; }
+    if (text !== said) { $('now').textContent = said = text; $('now').classList.toggle('ask', ask); }
+    $('hold').setAttribute('aria-pressed', S.hold); $('hold').textContent = S.hold ? 'Let it go' : 'Hold the train'; $('lamps').textContent = S.dim ? 'Lamps up' : 'Lamps down';
+  }
+  function loop(ms) {
+    requestAnimationFrame(loop); const dt = Math.min(.1, (ms - last) / 1000 || 0); last = ms;
+    if (playing) { clockTime += dt; owed += dt * SPEEDS[speed] / DT; const n = Math.floor(owed); owed -= n; run(n); }
+    for (const e of S.events) sound.event(e); S.events.length = 0; sound.update(S, playing, SPEEDS[speed]); if (S.seaEvents) S.seaEvents = [];
+    if (ms - drawn < 30) return; drawn = ms; painter.frame(clockTime); drawPlan(); write(); status(); $('time').textContent = clock(S.t); if (S.done) $('next').classList.add('ready');
+    const p = over && over(), text = describe(p); view.classList.toggle('hot', !!p && !p.awake); plan.classList.toggle('hot', !!p && !p.awake); if (text !== shown) { tip.textContent = shown = text; tip.hidden = !text; } if (text) { tip.style.left = Math.max(170, Math.min(innerWidth - 170, mouse.x)) + 'px'; tip.style.top = mouse.y - 16 + 'px'; }
+  }
+  begin(fromHash()); setPlay(playing); requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
