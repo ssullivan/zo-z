@@ -27,8 +27,9 @@ const tex = (x, y) => TEX[(floor(y) & 127) * NS + (floor(x) & 127)];
 const rgb = c => [(c >> 16) / 255, (c >> 8 & 255) / 255, (c & 255) / 255];
 
 // Light goes in as numbers with no upper limit. It is rolled off, cut to a few levels and dithered.
+const ROLL = Float32Array.from({ length: 4097 }, (_, i) => { const q = i / 1024; return (q > .8 ? .8 + (1 - exp((.8 - q) * 5)) * .2 : q) * 28; }), LEVEL = Uint8Array.from({ length: 34 }, (_, i) => min(255, Math.round(i * 9.107)));
 function develop(C, out, W, H) {
-  for (let i = 0, N = W * H; i < N; i++) { const x = i % W, y = i / W | 0, b = BAYER[(y & 3) * 4 + (x & 3)], j = i * 3, o = i * 4; for (let c = 0; c < 3; c++) { let q = C[j + c]; q = q > .8 ? .8 + (1 - exp((.8 - q) * 5)) * .2 : q; out[o + c] = min(255, floor(max(0, q) * 28 + b) * 9.107); } out[o + 3] = 255; }
+  for (let y = 0, j = 0, o = 0; y < H; y++) for (let x = 0; x < W; x++, o += 4) { const b = BAYER[(y & 3) * 4 + (x & 3)]; for (let c = 0; c < 3; c++, j++) { const q = C[j] * 1024; out[o + c] = LEVEL[(ROLL[q > 4096 ? 4096 : q > 0 ? q | 0 : 0] + b) | 0]; } out[o + 3] = 255; }
 }
 // An iPhone on silent mutes a page unless the page says it is playing something, and it may stop the sound while the page is away.
 function aloud(on, context) { if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto'; aloud.now = on ? context : null; }

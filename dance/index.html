@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chicken wing dance</title>
+<meta name="description" content="Godzilla does the chicken wing dance. So does everybody else. A small piece of pixel fan art with an original polka that gets faster every time round.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><rect width='8' height='8' fill='%23241337'/><path d='M3 1h2v6H3zM1 3h2v1H1zM5 3h2v1H5zM0 2h1v1H0zM7 2h1v1H7zM2 6h1v1H2zM5 6h1v1H5z' fill='%236f8a8c'/><path d='M3 2h1v1H3zM4 2h1v1H4z' fill='%23ffd76a'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;500&family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+:root { color-scheme: dark; --deep: #1c1030; --ink: #fbf3e6; --soft: #bdaed0; --key: #43286b; --lamp: #ffd76a; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--deep); color: var(--ink); font: 18px/1.35 Alegreya, Georgia, serif; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; }
+#stage { position: relative; overflow: hidden; }
+#view { position: absolute; display: block; image-rendering: pixelated; }
+#call { position: absolute; left: 0; right: 0; top: 4%; margin: 0; text-align: center; font: 700 clamp(34px, 6.4vw, 92px)/1 'Pixelify Sans', 'Courier New', monospace; color: var(--lamp); text-shadow: 0 4px 0 #1c1030; pointer-events: none; transform-origin: 50% 60%; }
+#bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 20px 14px; }
+h1 { font: 500 28px/1 'Pixelify Sans', 'Courier New', monospace; margin: 0 14px 0 0; white-space: nowrap; }
+#pace { color: var(--soft); margin-left: auto; font-variant-numeric: tabular-nums lining-nums; }
+.gap { width: 14px; }
+button { font: inherit; color: var(--ink); background: var(--key); border: 0; min-height: 44px; padding: 0 15px; cursor: pointer; white-space: nowrap; }
+button:hover { background: #5c3a90; }
+button[aria-pressed=true] { background: var(--lamp); color: #2a1a05; }
+button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 700px) { #bar { padding: 10px 12px 14px; gap: 8px; } .gap { display: none; } h1 { font-size: 24px; } button { padding: 0 11px; } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="view" role="img" aria-label="Godzilla, a Gundam, a small crowd and a chicken doing the chicken wing dance in front of a city whose windows light up to the music."></canvas><p id="call" aria-live="off"></p></div>
+<div id="bar">
+  <h1>Chicken wing dance</h1>
+  <button id="sound" aria-pressed="false">Music</button>
+  <button id="play">Pause</button>
+  <span class="gap"></span>
+  <button data-move="beak">Beaks</button><button data-move="wings">Wings</button><button data-move="tail">Tail</button><button data-move="clap">Clap</button><button data-move="swing">Swing</button>
+  <span class="gap"></span>
+  <button id="gundam" aria-pressed="true">Gundam</button>
+  <span id="pace"></span>
+</div>
+<script src="../pixels.js"></script>
+<script src="../gundam/robot.js"></script>
+<script src="dance.js"></script>
+<script src="paint.js"></script>
+<script src="sound.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id), { W, H } = createDancePainter, view = $('view'), stage = $('stage'), D = Dance.createDance(), painter = createDancePainter(view), sound = createDanceSound(), still = matchMedia('(prefers-reduced-motion: reduce)').matches, moves = [...document.querySelectorAll('[data-move]')];
+  let playing = !still, last = 0, drawn = 0, time = 0, owed = 0; painter.setDance(D); window.dance = D; if (still) { D.beat = 5.5; D.tick(.5); }
+  // fill the window, but never cut anybody's elbows off
+  function fit() { const w = stage.clientWidth, h = stage.clientHeight, k = Math.min(Math.max(w / W, h / H), w / (painter.gundam ? 340 : 230)); Object.assign(view.style, { width: W * k + 'px', height: H * k + 'px', left: (w - W * k) / 2 + 'px', top: (h - H * k) * (H * k > h ? .92 : 1) + 'px' }); }
+  new ResizeObserver(fit).observe(stage);
+  function setPlay(v) { playing = v; $('play').textContent = v ? 'Pause' : 'Play'; sound.rewind(); } $('play').onclick = () => setPlay(!playing);
+  $('sound').onclick = () => { $('sound').setAttribute('aria-pressed', sound.toggle()); if (sound.on) setPlay(true); }; $('gundam').onclick = () => { painter.gundam = !painter.gundam; $('gundam').setAttribute('aria-pressed', painter.gundam); fit(); };
+  for (const b of moves) b.onclick = () => { D.call(b.dataset.move); setPlay(true); }; addEventListener('keydown', e => { const b = moves[+e.key - 1]; if (b && !e.ctrlKey && !e.metaKey && !e.altKey) b.click(); });
+  function loop(ms) {
+    requestAnimationFrame(loop); const dt = Math.min(.1, (ms - last) / 1000 || 0); last = ms; if (playing) { time += dt; owed += dt; D.tick(dt); } sound.update(D, playing); D.events.length = 0; if (ms - drawn < 30) return; drawn = ms; painter.frame(time, owed); owed = 0; stage.style.background = painter.sky;
+    const text = D.beat < 0 ? ['And', 'a one', 'and a two', 'and...'][Math.max(0, Math.floor(D.beat + 4))] : Dance.CALL[D.move]; if ($('call').textContent !== text) $('call').textContent = text; const f = D.beat - Math.floor(D.beat); $('call').style.transform = still ? '' : `scale(${(1 + .09 * Math.exp(-f * 5)).toFixed(3)})`; for (const b of moves) b.setAttribute('aria-pressed', D.beat >= 0 && b.dataset.move === D.move); $('pace').textContent = `Round ${D.round + 1} of 5, ${D.bpm} beats a minute`;
+  }
+  fit(); setPlay(playing); requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

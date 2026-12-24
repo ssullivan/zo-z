@@ -1,8 +1,8 @@
 # zo-z
 
-The front page of [zo-z.dev](https://zo-z.dev/): ten small projects, each running live in its own window.
+The front page of [zo-z.dev](https://zo-z.dev/): eleven small projects, each running live in its own window.
 
-Lighthouse, Night train, Apartment house, Kaiju and Night shift live here, in [`lighthouse/`](lighthouse/), [`night-train/`](night-train/), [`apartment-house/`](apartment-house/), [`kaiju/`](kaiju/) and [`gundam/`](gundam/), and share `pixels.js`. The other windows load each project's code from its own site, so they always show the current version. The `.jpg` files stand in
+Lighthouse, Night train, Apartment house, Kaiju, Night shift and Chicken wing dance live here, in [`lighthouse/`](lighthouse/), [`night-train/`](night-train/), [`apartment-house/`](apartment-house/), [`kaiju/`](kaiju/), [`gundam/`](gundam/) and [`dance/`](dance/), and share `pixels.js`. The other windows load each project's code from its own site, so they always show the current version. The `.jpg` files stand in
 while that loads. Colony's window is its whole page in a sandboxed frame, with everything but its largest canvas hidden.
 
 - [Lamplight](https://lamplight.zo-z.dev/), a village on a winter night
@@ -11,6 +11,7 @@ while that loads. Colony's window is its whole page in a sandboxed frame, with e
 - [Apartment house](https://zo-z.dev/apartment-house/), twelve front doors and thin walls
 - [Kaiju](https://zo-z.dev/kaiju/), a harbour city and a very large visitor
 - [Night shift](https://zo-z.dev/gundam/), a shipyard, a Gundam and one night to finish it
+- [Chicken wing dance](https://zo-z.dev/dance/), which is exactly what it says
 - [Namedraft](https://namedraft.zo-z.dev/), a loom that weaves words
 - [Treble's going](https://trebles-going.zo-z.dev/), change ringing on church bells
 - [Brass tide](https://brass-tide.zo-z.dev/), a tide-predicting machine
