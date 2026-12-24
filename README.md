@@ -1,6 +1,7 @@
 # zo-z
 
-The front page of [zo-z.dev](https://zo-z.dev/): eleven small projects, each running live in its own window.
+The front page of [zo-z.dev](https://zo-z.dev/): eleven small projects, each running live in its own window. They come in two
+categories, [Pixel art](https://zo-z.dev/#pixel-art) and [Labs](https://zo-z.dev/#labs), and only the one on show is loaded and running.
 
 Lighthouse, Night train, Apartment house, Kaiju, Night shift and Chicken wing dance live here, in [`lighthouse/`](lighthouse/), [`night-train/`](night-train/), [`apartment-house/`](apartment-house/), [`kaiju/`](kaiju/), [`gundam/`](gundam/) and [`dance/`](dance/), and share `pixels.js`. The other windows load each project's code from its own site, so they always show the current version. The `.jpg` files stand in
 while that loads. Colony's window is its whole page in a sandboxed frame, with everything but its largest canvas hidden.
