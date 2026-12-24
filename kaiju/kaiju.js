@@ -92,11 +92,12 @@ function createKaiju(night) {
     yield* walk(SHORE + 14); K.ashore = S.t; say('It has come ashore. It stepped over the sea wall as if it had been told to mind it.');
     while (!K.leaving) {
       if (K.tired >= 1 && K.anger < .35) { yield* sleep(); break; } if (S.t > 838) break;
-      if (K.anger > .72) { yield* rage(); continue; } if (S.hornAt > K.answered && S.hornAt > S.t - 4) { yield* answer(); continue; }
-      yield* seek();
+      yield* react();
     }
     yield* depart();
   }
+  // whatever matters most just now. It always takes some time, so the night can never stand still
+  function* react() { yield; if (K.anger > .72) yield* rage(); else if (S.hornAt > K.answered && S.hornAt > S.t - 4) yield* answer(); else yield* seek(); }
   // each reason is a different way of being lost in a city
   let round_ = 0, warmFor = 0, litFor = 0;
   function* seek() {
@@ -122,7 +123,7 @@ function createKaiju(night) {
     yield* walk(home(), .7); K.dir = reason === 'warm' ? 1 : -1; if (K.anger > .72) { yield* rage(); return; } want.crouch = 1; want.jaw = .8; S.events.push('yawn'); yield* wait(3); want.jaw = 0; want.lie = 1; yield* wait(4); K.awake = false; K.mood = 'asleep'; K.slept = S.t; thud(.9);
     say(`It ${{ calf: 'lay down in the park with its tail round the small one', call: 'lay down along the quay with its nose to the sea', warm: 'curled up against the power station', lights: 'lay down in front of the wheel' }[reason]}${K.content ? '' : ', with a long breath out'}, and went to sleep.`);
     let woken = false; while (S.t < S.wakeAt) { if (K.anger > .3) { woken = true; break; } K.tired = 0; yield; }
-    K.awake = true; K.mood = 'waking'; S.woke = S.t; want.lie = 0; want.crouch = .6; if (woken) { say(`${it()} woke up all at once. Whoever did that has gone very quiet.`); yield* wait(3); want.crouch = 0; if (K.anger > .5) yield* rage(); K.tired = .75; while (S.t < 838) { if (K.tired >= 1 && K.anger < .3) return yield* sleep(); if (K.anger > .72) yield* rage(); else yield* seek(); K.tired += .05; } } else { say(`First light. ${it()} opened one eye, and then the other.`); yield* wait(6); want.crouch = 0; want.neck = -.3; yield* wait(4); want.neck = 0; }
+    K.awake = true; K.mood = 'waking'; S.woke = S.t; want.lie = 0; want.crouch = .6; if (woken) { say(`${it()} woke up all at once. Whoever did that has gone very quiet.`); yield* wait(3); want.crouch = 0; if (K.anger > .5) yield* rage(); K.tired = .75; while (S.t < 838) { if (K.tired >= 1 && K.anger < .3) return yield* sleep(); yield* react(); K.tired += .05; } } else { say(`First light. ${it()} opened one eye, and then the other.`); yield* wait(6); want.crouch = 0; want.neck = -.3; yield* wait(4); want.neck = 0; }
   }
   function* depart() {
     K.leaving = true; want.lie = want.crouch = want.jaw = want.glow = 0; S.leftAt = S.t; if (!K.content) { say(`${it()} looked round the city once more, as if it might have missed a street.`); yield* bellow('calling'); }
