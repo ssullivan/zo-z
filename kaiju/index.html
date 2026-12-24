@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kaiju</title>
+<meta name="description" content="A pixel-art harbour city on the night something enormous walks out of the sea. It is not angry. It came for a reason, and it only knows what it can see, hear and step on. You have the switchboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><rect width='8' height='8' fill='%230c1826'/><path d='M1 8V5h1V3h1V1h4v2H5v1h1v4z' fill='%233f7a86'/><rect x='5' y='1' width='1' height='1' fill='%23ffcf74'/><path d='M0 5h1v1H0zM1 3h1v1H1zM2 1h1v1H2z' fill='%238ff0ff'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;1,400&family=Pixelify+Sans:wght@500&display=swap">
+<style>
+:root { color-scheme: dark; --deep: #0f1a24; --ink: #edf2ee; --soft: #a3b3b8; --key: #22394a; --lamp: #ffcf74; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--deep); color: var(--ink); font: 17px/1.4 Alegreya, Georgia, serif; display: grid; grid-template-columns: minmax(0, 1fr) 400px; }
+#stage { position: relative; overflow: hidden; background: #071019; }
+#view { position: absolute; display: block; image-rendering: pixelated; }
+#view.hot { cursor: pointer; }
+#tip { position: fixed; z-index: 2; pointer-events: none; background: var(--deep); padding: 5px 11px 6px; font-size: 16px; line-height: 1.3; max-width: 320px; width: max-content; transform: translate(-50%, -100%); }
+#side { display: flex; flex-direction: column; height: 100vh; padding: 20px 24px 16px; }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+h1, #time { font: 500 34px/1 'Pixelify Sans', 'Courier New', monospace; margin: 0; white-space: nowrap; }
+#time { font-size: 28px; }
+#date { color: var(--soft); }
+#now { margin: 10px 0 14px; min-height: 72px; }
+#board { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; color: var(--ink); background: var(--key); border: 0; min-height: 40px; padding: 0 12px; cursor: pointer; white-space: nowrap; }
+button:hover { background: #33536a; }
+button:disabled { color: #7d8c92; background: #182732; cursor: default; }
+#board button { min-height: 48px; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#board button::after { content: attr(data-is); color: var(--soft); font-size: 15px; }
+#board button[aria-pressed=true]::after { color: var(--lamp); }
+#horn { grid-column: 1 / -1; }
+#sound[aria-pressed=true] { background: var(--ink); color: var(--deep); }
+button:focus-visible, #log:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+#next.ready { background: var(--lamp); color: #2a1c05; }
+#log { flex: 1; min-height: 120px; overflow-y: auto; margin: 16px 0 0; padding: 0 12px 0 0; list-style: none; scrollbar-color: #3b5a6e transparent; }
+#log li { display: grid; grid-template-columns: 54px minmax(0, 1fr); padding: 4px 0; color: var(--soft); }
+#log li:last-child { color: var(--ink); }
+#log time { font-variant-numeric: tabular-nums lining-nums; }
+@media (max-width: 1000px) { body { display: block; height: auto; } #stage { height: 62vh; } #side { height: auto; } #log { flex: none; height: 320px; } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="view" role="img" aria-label="A harbour city at night, seen from the water. Something very large is walking through it. The log says what happens."></canvas></div>
+<div id="tip" hidden></div>
+<div id="side">
+  <div class="head"><h1>Kaiju</h1><span id="time">16:00</span></div>
+  <span id="date"></span>
+  <p id="now" aria-live="polite"></p>
+  <div id="board">
+    <button id="lights" title="With the street lights on it can see its own feet">Street lights</button>
+    <button id="siren" title="Gets people to the shelters. It hates the noise">Siren</button>
+    <button id="guns" title="The Colonel will fire when he thinks best, unless you say otherwise">Guns</button>
+    <button id="wheel" title="The big wheel on the front, with its music">Big wheel</button>
+    <button id="horn" title="A long low note, out over the water">Sound the harbour horn</button>
+  </div>
+  <div class="row">
+    <button id="play">Pause</button>
+    <button id="speed">Speed 1×</button>
+    <button id="skip">Next hour</button>
+    <button id="sound" aria-pressed="false">Sound</button>
+    <button id="next">Another night</button>
+  </div>
+  <ol id="log" tabindex="0" aria-label="The night's log"></ol>
+</div>
+<script src="../pixels.js"></script>
+<script src="../lighthouse/village.js"></script>
+<script src="../lighthouse/tide.js"></script>
+<script src="../lighthouse/eastport.js"></script>
+<script src="../lighthouse/sea.js"></script>
+<script src="kaiju.js"></script>
+<script src="paint.js"></script>
+<script src="sound.js"></script>
+<script>
+{
+  const { createKaiju, DT, clock, WHEEL, PLANT, CANAL } = Kaiju, { W, H, GROUND } = createKaijuPainter, $ = id => document.getElementById(id);
+  const view = $('view'), stage = $('stage'), tip = $('tip'), painter = createKaijuPainter(view), sound = createKaijuSound(), SPEEDS = [1, 3, 10], still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let S, playing = !still, speed = 0, written = 0, owed = 0, last = 0, drawn = 0, mouse = null, shown = '', said = '', time = 0, touched = false, k = 1, oy = 0, look = 288;
+
+  const today = () => { const d = new Date(); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2020, 0, 1)) / 864e5); };
+  const fromHash = () => { const m = /^#night-(\d{1,6})$/.exec(location.hash); return m ? +m[1] : today(); };
+  function begin(n) { S = createKaiju(n); painter.setNight(S); written = owed = 0; said = ''; look = 200; $('log').textContent = ''; $('next').classList.remove('ready'); $('date').textContent = S.date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); window.kaiju = S; }
+  function write() { const d = $('log'); if (written === S.log.length) return; const stay = d.scrollHeight - d.scrollTop - d.clientHeight > 40; for (; written < S.log.length; written++) { const e = S.log[written], li = document.createElement('li'), t = document.createElement('time'), s = document.createElement('span'); t.textContent = e.time; s.textContent = e.text; li.append(t, s); d.append(li); } if (!stay) d.scrollTop = d.scrollHeight; }
+
+  // ---- the picture is as tall as the window when that leaves enough of the city showing, and follows the visitor
+  function fit() { const w = stage.clientWidth, h = stage.clientHeight; k = Math.max(w / W, Math.min(h / H, w / 330)); oy = (h - H * k) * (H * k > h ? .8 : .5); Object.assign(view.style, { width: W * k + 'px', height: H * k + 'px', top: oy + 'px' }); pan(1); }
+  function pan(a) { const w = stage.clientWidth, half = w / k / 2, K = S.K, there = S.called && K.mood !== 'gone', x = there ? K.x + K.dir * 30 : S.called ? 260 : 220; look += (Math.max(half, Math.min(W - half, x)) - look) * a; view.style.left = Math.round(w / 2 - look * k) + 'px'; }
+  new ResizeObserver(fit).observe(stage);
+
+  const MOOD = { wading: 'Wading in', walking: 'Walking', looking: 'Looking for something', calling: 'Calling', roaring: 'Furious', charging: 'Get back', watching: 'Watching the wheel go round', warming: 'Getting warm', asleep: 'Fast asleep', waking: 'Waking up' };
+  function under(e) {
+    const r = view.getBoundingClientRect(), x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k, K = S.K, p = painter.pose; if (S.calf && S.calf.at === 'with' && Math.abs(x - S.calf.x) < 14 && y > GROUND - 24 && y < GROUND + 3) return { text: 'The small one' };
+    const who = S.people.find(q => q.at !== 'home' && q.at !== 'under' && Math.abs(q.x - x) < 4 && Math.abs(y - 272) < 8); if (who) return { text: who.child ? `${S.child.name}, ${S.child.age}` : { running: 'Running for the shelter', visiting: 'Come to look at it', returning: 'Going home' }[who.at] };
+    const gun = S.tanks.find(g => Math.abs(g.x - x) < 11 && Math.abs(y - 273) < 9); if (gun) return gun.out ? { text: 'It was a tank' } : { text: S.hold ? 'Holding their fire. Click to let them shoot' : 'Click to tell them to hold their fire', click: () => S.setHold(!S.hold) };
+    if (p.top && y > p.top - 4 && y < GROUND && Math.abs(x - K.x) < (K.lie > .5 ? 96 : 44)) return { text: `${K.named ? K.named + '. ' : ''}${K.anger > .55 && K.awake ? 'Angry' : MOOD[K.mood] || ''}` };
+    if (Math.hypot(x - WHEEL, y - 196) < 48) return { text: S.wheel ? 'The big wheel. Click to stop it' : 'The big wheel. Click to start it', click: () => S.setWheel(!S.wheel) }; if (x > 528 && y > 176 && y < GROUND) return { text: 'The power station' };
+    if (x > CANAL[0] && x < CANAL[1] && y > GROUND - 6 && S.calf && S.calf.at === 'hidden') return { text: 'The canal bridge. Something moved' }; const l = S.lots.find(l => Math.abs(l.x - x) < l.w / 2 && y > GROUND - l.h - 6 && y < GROUND + 3); if (l) return { text: l.down ? 'Trodden on. Nobody was in' : `${{ fish: 'The fish market', cafe: 'The café', chapel: 'The chapel', sub: 'The substation', home: `${S.child.name}'s house` }[l.kind] || 'A house'}${l.kind === 'sub' ? '' : l.inside ? '. Somebody is home' : '. Empty'}` };
+    if (y > 232 && y < GROUND + 20 && x > 160) return { text: S.lights ? 'Click to put the street lights out' : 'Click to put the street lights on', click: () => S.setLights(!S.lights) }; return null;
+  }
+  view.addEventListener('pointermove', e => { mouse = e; }); view.addEventListener('pointerleave', () => { mouse = null; }); view.addEventListener('click', e => { const o = under(e); if (o && o.click && !S.done) { o.click(); touched = true; } });
+  const act = (id, f) => { $(id).onclick = () => { if (S.done) return; f(); touched = true; }; }; act('lights', () => S.setLights(!S.lights)); act('siren', () => S.setSiren(!S.siren)); act('guns', () => S.setHold(!S.hold)); act('wheel', () => S.setWheel(!S.wheel)); act('horn', () => S.horn());
+  function setPlay(v) { playing = v; $('play').textContent = v ? 'Pause' : 'Play'; } $('play').onclick = () => setPlay(!playing); $('speed').onclick = () => { speed = (speed + 1) % SPEEDS.length; $('speed').textContent = `Speed ${SPEEDS[speed]}×`; };
+  $('skip').onclick = () => { const to = Math.min(960, (Math.floor(S.t / 60 + .001) + 1) * 60); while (!S.done && S.t < to) S.tick(); S.events.length = 0; pan(1); }; $('sound').onclick = () => $('sound').setAttribute('aria-pressed', sound.toggle());
+  $('next').onclick = () => { const day = 1 + Math.floor(Math.random() * 62), n = Math.round((Date.UTC(2020 + Math.floor(Math.random() * 27), 11, day) - Date.UTC(2020, 0, 1)) / 864e5); history.replaceState(null, '', '#night-' + n); begin(n); setPlay(true); }; addEventListener('hashchange', () => begin(fromHash()));
+
+  function status() {
+    const K = S.K; let text; if (S.done) text = 'Morning.'; else if (!S.called) text = 'An ordinary evening. You are on the city switchboard: the lights, the siren, the guns, the wheel and the horn all come through you.'; else if (S.gone) text = 'It has gone. People are coming up out of the shelters.';
+    else if (!K.awake) text = `${K.named || 'It'} is asleep. ${S.siren ? 'Turn that siren off.' : !S.hold && S.tanks.some(g => !g.out) ? 'Please do not let them shoot.' : 'Keep it down.'}`; else if (K.mood === 'charging') text = 'The light is climbing its back. Nothing you can do about this one.'; else if (K.leaving) text = 'It is going back to the sea.'; else if (K.content) text = 'It has stopped searching. Whatever it wanted, it has it.';
+    else if (!S.hold && S.tanks.some(g => g.at === 'post' && !g.out)) text = 'The guns are firing. It did not come here angry.'; else if (S.siren) text = 'The siren has people running for the shelters. It has its head down.'; else if (!S.lights && K.ashore) text = 'The streets are dark, and it cannot see where it is putting its feet.'; else text = 'It came for something. The city will do what cities do, unless you tell it otherwise.';
+    if (text !== said) $('now').textContent = said = text; for (const [id, v, yes, no] of [['lights', S.lights, 'on', 'off'], ['siren', S.siren, 'sounding', 'silent'], ['guns', !S.hold && !(S.tanks.length && S.tanks.every(g => g.out)), 'firing', !S.tanks.length ? 'not here' : S.tanks.every(g => g.out) ? 'none left' : 'holding'], ['wheel', S.wheel, 'turning', 'stopped']]) { $(id).setAttribute('aria-pressed', v); $(id).dataset.is = v ? id === 'guns' && !S.tanks.length ? 'may fire' : yes : no; } $('horn').disabled = S.t - S.hornAt < 5;
+  }
+  function loop(ms) {
+    requestAnimationFrame(loop); const dt = Math.min(.1, (ms - last) / 1000 || 0); last = ms; if (playing) { time += dt; owed += dt * SPEEDS[speed] / DT; const n = Math.floor(owed); owed -= n; for (let i = 0; i < n; i++) S.tick(); }
+    for (const e of S.events) sound.event(e); S.events.length = 0; sound.update(S, playing && !S.done, SPEEDS[speed]); if (ms - drawn < 30) return; drawn = ms; painter.frame(time); pan(playing ? .035 : 0); if (oy > 0) stage.style.background = painter.sky; write(); status(); $('time').textContent = clock(S.t); if (S.done) $('next').classList.add('ready');
+    const o = mouse && under(mouse), text = o ? o.text : ''; view.classList.toggle('hot', !!(o && o.click)); if (text !== shown) { tip.textContent = shown = text; tip.hidden = !text; } if (text) { tip.style.left = Math.max(170, Math.min(innerWidth - 170, mouse.clientX)) + 'px'; tip.style.top = Math.max(tip.offsetHeight + 4, mouse.clientY - 14) + 'px'; }
+  }
+  begin(fromHash()); fit(); setPlay(playing); requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

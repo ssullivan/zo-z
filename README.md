@@ -1,14 +1,15 @@
 # zo-z
 
-The front page of [zo-z.dev](https://zo-z.dev/): eight small projects, each running live in its own window.
+The front page of [zo-z.dev](https://zo-z.dev/): nine small projects, each running live in its own window.
 
-Lighthouse, Night train and Apartment house live here, in [`lighthouse/`](lighthouse/), [`night-train/`](night-train/) and [`apartment-house/`](apartment-house/), and share `pixels.js`. The other windows load each project's code from its own site, so they always show the current version. The `.jpg` files stand in
+Lighthouse, Night train, Apartment house and Kaiju live here, in [`lighthouse/`](lighthouse/), [`night-train/`](night-train/), [`apartment-house/`](apartment-house/) and [`kaiju/`](kaiju/), and share `pixels.js`. The other windows load each project's code from its own site, so they always show the current version. The `.jpg` files stand in
 while that loads. Colony's window is its whole page in a sandboxed frame, with everything but its largest canvas hidden.
 
 - [Lamplight](https://lamplight.zo-z.dev/), a village on a winter night
 - [Lighthouse](https://zo-z.dev/lighthouse/), a light, a reef and six boats
 - [Night train](https://zo-z.dev/night-train/), ten stations and a lot of strangers
 - [Apartment house](https://zo-z.dev/apartment-house/), twelve front doors and thin walls
+- [Kaiju](https://zo-z.dev/kaiju/), a harbour city and a very large visitor
 - [Namedraft](https://namedraft.zo-z.dev/), a loom that weaves words
 - [Treble's going](https://trebles-going.zo-z.dev/), change ringing on church bells
 - [Brass tide](https://brass-tide.zo-z.dev/), a tide-predicting machine
