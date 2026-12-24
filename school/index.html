@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>School of Fish</title>
+<meta name="description" content="Colony's proving grounds. Fish with identical bodies sit the same exam in the same seas: one sting, colours that swap, patches that grow back, and mazes to remember. Real recorded runs, scored from 0 to 100.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><rect width='8' height='8' fill='%230d3b46'/><path d='M1 3h1v2H1zM2 2h4v4H2zM6 3h1v2H6z' fill='%23ff9d5c'/><path d='M5 3h1v1H5z' fill='%23102028'/><path d='M1 1h6v1H4v0z' fill='%23f7efdc'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700;800&display=swap">
+<style>
+:root { --paper: #f4ecd8; --ink: #13262c; --soft: #5b6a68; --water: #0e3f4b; --line: #d9ccb0; --pass: #0b7a5b; --fail: #b4402c; --sun: #ffb648; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.45 Gabarito, 'Trebuchet MS', sans-serif; }
+header { display: grid; grid-template-columns: auto minmax(0, 60ch); gap: 6px 44px; align-items: end; padding: 26px 32px 18px; }
+h1 { font-weight: 800; font-size: clamp(40px, 5.4vw, 76px); line-height: .92; letter-spacing: -.025em; margin: 0; }
+header p { margin: 0 0 3px; }
+#tasks { display: flex; flex-wrap: wrap; gap: 0; padding: 0 32px; border-bottom: 3px solid var(--ink); }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+#tasks button { font-weight: 700; font-size: 21px; padding: 10px 20px 9px; border-radius: 10px 10px 0 0; }
+#tasks button:hover { background: #e9dfc6; }
+#tasks button[aria-selected=true] { background: var(--ink); color: var(--paper); }
+#brief { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; padding: 16px 32px; }
+#brief p { margin: 0; max-width: 78ch; }
+#keys { display: flex; gap: 8px; }
+#keys button { background: var(--ink); color: var(--paper); border-radius: 8px; min-height: 42px; padding: 0 16px; font-weight: 500; }
+#keys button:hover { background: #28464f; }
+button:focus-visible, canvas:focus-visible { outline: 3px solid #e2672a; outline-offset: 2px; }
+.row { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 0 22px; padding: 16px 32px; border-top: 1px solid var(--line); align-items: center; }
+.row h2 { font-weight: 700; font-size: 24px; line-height: 1.1; margin: 0; }
+.row .what { color: var(--soft); font-size: 16px; line-height: 1.3; margin: 3px 0 10px; }
+.score { display: flex; align-items: baseline; gap: 9px; }
+.score b { font-weight: 800; font-size: 46px; line-height: .9; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.score span { font-size: 16px; }
+.pass span { color: var(--pass); font-weight: 700; } .fail span { color: var(--fail); font-weight: 700; } .mark span { color: var(--soft); }
+.scale { position: relative; height: 10px; background: #e2d6b9; border-radius: 5px; margin: 9px 0 6px; }
+.scale i { position: absolute; top: 0; bottom: 0; background: var(--ink); border-radius: 5px; opacity: .28; } .scale u { position: absolute; top: -3px; width: 5px; height: 16px; border-radius: 2px; background: var(--ink); } .scale s { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: var(--fail); }
+.raw { font-size: 15px; color: var(--soft); }
+canvas { display: block; width: 100%; cursor: zoom-in; border-radius: 10px; }
+#notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 26px 44px; padding: 30px 32px 44px; background: var(--water); color: #e9f3ee; margin-top: 18px; }
+#notes h3 { font-size: 23px; font-weight: 700; margin: 0 0 8px; } #notes p, #notes ul { margin: 0 0 10px; } #notes ul { padding-left: 20px; } #notes a { color: var(--sun); }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; } td, th { text-align: right; padding: 5px 0 5px 12px; border-top: 1px solid #2d6470; font-weight: 400; } td:first-child, th:first-child { text-align: left; padding-left: 0; } th { color: #a9c9c6; border: 0; }
+dialog { border: 0; padding: 0; background: var(--ink); color: var(--paper); border-radius: 16px; max-width: 96vw; } dialog::backdrop { background: #06161bd0; } dialog canvas { width: min(88vw, 1080px); cursor: default; border-radius: 0; } dialog div { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 12px 20px; } dialog button { background: var(--paper); color: var(--ink); border-radius: 8px; min-height: 40px; padding: 0 16px; font-weight: 500; } #zt { font-size: 20px; font-weight: 700; }
+@media (max-width: 860px) { header { grid-template-columns: 1fr; padding: 20px 16px 12px; } #tasks, #brief, .row, #notes { padding-left: 16px; padding-right: 16px; } #tasks button { font-size: 17px; padding: 9px 11px 8px; } .row { grid-template-columns: 1fr; gap: 10px; } .what { margin-bottom: 4px; } }
+</style>
+</head>
+<body>
+<header><h1>School of Fish</h1><p>Colony’s proving grounds. Every fish here has the same body and sits the same exam in the same seas. A fish that only reacts scores 0, and one that is told everything scores 100. These are real recorded runs, not drawings.</p></header>
+<div id="tasks" role="tablist" aria-label="Tasks"></div>
+<div id="brief"><p id="about"></p><div id="keys"><button id="play">Pause</button><button id="speed">Speed 1×</button><button id="again">From the start</button></div></div>
+<main id="rows"></main>
+<section id="notes"></section>
+<dialog id="zoom"><div><span id="zt"></span><button id="close">Close</button></div><canvas id="big"></canvas></dialog>
+<script src="films.js"></script>
+<script>
+{
+  const { cast, scores, films, seas, perception } = SCHOOL, $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)').matches, COLOUR = ['#ff6d86', '#ffc648', '#62ddf2', '#b98cff'], NAMES = ['Rose', 'Honey', 'Ice', 'Violet'];
+  const ABOUT = {
+    sting: 'A fish touches one colour, once, and it stings. After a rest it meets that colour beside one it has never seen, which is safe. Which way does it go? The one with the dark centre stings.',
+    patches: 'Three patches grow food, out of sight and smell of each other. A fish is shown all three and sees how long one takes to grow back. Come too early and you trample the shoots. Come too late and the food has dropped.',
+    maze: 'A fish is led to the food once and back again. Then it goes alone, through five mazes, each harder than the last. These are all on one level; mazes with floors above and below come next. They are built from Colony’s own rock, which its whiskers can feel. Full marks for the shortest time, none for three times as long. Colony’s fish remembers where the food is, but not the way round to it, so it pushes at the wall in between.',
+    reversal: 'One colour feeds and one stings. Without warning, they swap. Then, some time later, they swap again. How fast does a fish change its mind? Orange lines mark the swaps. Green is safe, red is a sting, and grey is a refusal.',
+  };
+  const WHO = { knows: 'Told every answer. The most this body can do.', learner: 'Only its own senses, and a small memory written by hand. It proves the test is fair.', colony: 'Colony’s own fish, v53, with its brain running untouched.', reflex: 'No memory. Goes to whatever it sees.', left: 'A shortcut: always picks the left one.', freeze: 'A shortcut: never moves.', campBy: 'A shortcut: waits beside one patch for ever.', timer: { patches: 'A shortcut: tours the patches on the best fixed schedule we could find.', reversal: 'A shortcut: changes its mind on the best fixed schedule we could find.' }, first: 'A shortcut: never changes its mind.', wrong: 'The honest learner again, but its lesson was the mirror image of the maze. It swims just as well and remembers the wrong route.', hand: 'A shortcut: keeps a fin on the left wall, which gets through any maze in the end.' };
+  const small = location.search === '?window'; // the front page of zo-z.dev shows two rows of mazes in a little window
+  let task = small ? 'maze' : ABOUT[location.hash.slice(1)] ? location.hash.slice(1) : 'sting', clock = 0, playing = !still, speed = 0, last = 0, rows = [], plan = null, zoomed = null; const SPEED = [1, 4, 12];
+  for (const t of ['sting', 'reversal', 'patches', 'maze']) { const b = document.createElement('button'); b.setAttribute('role', 'tab'); b.textContent = scores.tasks[t].name; b.onclick = () => { history.replaceState(null, '', '#' + t); open(t); }; b.dataset.t = t; $('tasks').append(b); }
+
+  // choices run together, so every tank in a column is showing the same question
+  function timetable(t) { if (t === 'maze') { const all = Object.values(films[t]).flat(), at = [0]; for (let i = 0; i < 5; i++) at.push(at[i] + Math.max(...all.map(f => f.levels[i].p.length / 3 * 3)) + 50); return { at, n: 5, end: at[5] + 60 }; } if (t === 'patches') { const n = Math.max(...Object.values(films[t]).flat().map(f => f.path.length / 5)); return { end: n * 4 + 60 }; } const all = Object.values(films[t]).flat(), n = Math.max(...all.map(f => f.trials.length)), at = [0]; for (let i = 0; i < n; i++) at.push(at[i] + Math.max(...all.map(f => f.trials[i] ? f.trials[i].p.length / 3 * 2 : 0)) + 26); return { at, n, end: at[n] + 60 }; }
+  function open(t) {
+    task = t; clock = still ? 60 : 0; plan = timetable(t); for (const b of $('tasks').children) b.setAttribute('aria-selected', b.dataset.t === t); $('about').textContent = ABOUT[t]; $('rows').textContent = ''; rows = [];
+    for (const id of cast[t]) {
+      const s = scores.tasks[t].fish[id], el = document.createElement('section'), c = document.createElement('canvas'), v = Math.round(s.score) || 0, scale = x => Math.max(0, Math.min(100, x)); el.className = 'row'; c.tabIndex = 0; c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${s.label}, eight seas. Score ${v}.`);
+      const grade = id === 'knows' || id === 'reflex' ? 'mark' : s.passes ? 'pass' : 'fail', word = id === 'knows' ? 'by definition' : id === 'reflex' ? 'by definition' : s.passes ? 'Passed' : 'Failed', raw = t === 'maze' ? `Found the food in ${Math.round(s.found * 100)}% of mazes` : t === 'patches' ? `${s.buds !== undefined ? s.buds.toFixed(1) + ' meals a sea' : s.raw.toFixed(2) + ' meals per growing time'}` : `raw ${s.raw.toFixed(2)}${s.safe !== undefined ? `: ${pc(s.safe, s)} safe, ${pc(s.stung, s)} stung, ${pc(s.none, s)} refused` : ''}`;
+      el.innerHTML = `<div><h2></h2><p class="what"></p><div class="score ${grade}"><b>${v}</b><span>${word}</span></div><div class="scale"><i style="left:${scale(s.range[0])}%;right:${100 - scale(s.range[1])}%"></i><s></s><u style="left:calc(${scale(s.score)}% - 2px)"></u></div><div class="raw">${raw}</div></div>`; el.querySelector('h2').textContent = s.label.replace(/ \(\d+\)/, ''); el.querySelector('.what').textContent = typeof WHO[id] === 'object' ? WHO[id][t] : WHO[id]; el.append(c); $('rows').append(el); rows.push({ id, c, films: films[t][id] });
+      const pick = e => { const r = c.getBoundingClientRect(), n = grid(c), i = Math.floor((e.clientX - r.left) / r.width * n.cols) + n.cols * Math.floor((e.clientY - r.top) / r.height * n.rows); if (films[t][id][i]) { zoomed = { id, i }; $('zt').textContent = `${s.label.replace(/ \(\d+\)/, '')}, sea ${i + 1}`; $('zoom').showModal(); } }; c.onclick = pick; c.onkeydown = e => { if (e.key === 'Enter') { const r = c.getBoundingClientRect(); pick({ clientX: r.left + 5, clientY: r.top + 5 }); } };
+    }
+    draw();
+  }
+  const pc = (v, s) => Math.round(100 * v / (s.safe + s.stung + s.none)) + '%', grid = c => { const w = c.clientWidth, cols = w > 900 ? 8 : 4; return { cols, rows: 8 / cols }; };
+
+  // ---------- one tank
+  function fish(g, x, y, a, k, flash) { const u = Math.cos(a), v = Math.sin(a), px = Math.max(1, Math.round(k)); const dot = (f, s, q) => { g.fillStyle = q; g.fillRect(Math.round(x + (f * u - s * v) * k - px / 2), Math.round(y + (f * v + s * u) * k - px / 2), px + 1, px + 1); }; const q = flash ? '#fff' : '#ff9d5c', d = flash ? '#fff' : '#e0702f'; for (let f = -5; f <= 5; f++) { const w = f > -3 ? 2.6 * Math.sqrt(Math.max(0, 1 - ((f - 1) / 4.6) ** 2)) : 1; for (let s = -Math.round(w); s <= Math.round(w); s++) dot(f, s, Math.abs(s) >= w - .6 ? d : q); } for (const s of [-3, -2, 2, 3]) dot(-6, s, d); dot(3, -1, '#13262c'); dot(3, 1, '#13262c'); }
+  function water(g, x, y, w, h, i) { g.fillStyle = '#0e3f4b'; g.fillRect(x, y, w, h); g.fillStyle = '#124c59'; for (let k = 0; k < 7; k++) { const Y = y + ((k * 37 + i * 13) % h); g.fillRect(x + ((k * 53 + i * 29) % (w * .7)), Y, w * .2, 1); } }
+  function anemone(g, x, y, k, colour, shut, bad, told) { g.fillStyle = COLOUR[colour]; const r = shut ? 3 : 7; for (let n = 0; n < 9; n++) { const a = n / 9 * 6.283 + clock * .02; g.fillRect(Math.round(x + Math.cos(a) * r * k - k), Math.round(y + Math.sin(a) * r * k - k), Math.ceil(2.4 * k), Math.ceil(2.4 * k)); } g.beginPath(); g.arc(x, y, 4 * k, 0, 7); g.fill(); if (told) { g.fillStyle = bad ? '#13262c' : '#fff'; g.beginPath(); g.arc(x, y, 1.8 * k, 0, 7); g.fill(); } }
+  function choice(g, f, X, Y, w, h, i) {
+    let n = plan.at.findIndex((v, k) => clock < v) - 1; if (n < 0) n = plan.n - 1; const t = f.trials[Math.min(n, f.trials.length - 1)], tick = clock - plan.at[n], pts = t.p.length / 3, at = Math.min(pts - 1, Math.max(0, tick / 2)), j = Math.floor(at), over = tick / 2 >= pts - 1, bar = Math.max(14, h * .15), k = Math.min(w / 118, (h - bar) / 92), cx = X + w / 2, cy = Y + (h - bar) * .80; g.save(); g.beginPath(); g.rect(X, Y, w, h); g.clip(); water(g, X, Y, w, h - bar, i);
+    const bad = q => (q.b.find(b => b[3]) || [])[2], swap = n > 0 && f.trials[n - 1] && bad(f.trials[n - 1]) !== bad(t); if (task === 'reversal' && swap && tick < 40) { g.fillStyle = `rgba(255,182,72,${.55 * (1 - tick / 40)})`; g.fillRect(X, Y, w, h - bar); }
+    for (const b of t.b) { const hit = over && t.e && Math.hypot(b[0] - t.p[(pts - 1) * 3], b[1] - t.p[(pts - 1) * 3 + 1]) < 16; anemone(g, cx + b[0] * k, cy + b[1] * k, k, b[2], hit, b[3], true); if (hit) { g.strokeStyle = t.e === 1 ? '#ff5240' : '#d8ffb0'; g.lineWidth = Math.max(2, 2 * k); g.beginPath(); g.arc(cx + b[0] * k, cy + b[1] * k, (12 + Math.min(10, (tick / 2 - pts) * .8)) * k, 0, 7); g.stroke(); } }
+    g.strokeStyle = 'rgba(255,220,170,.45)'; g.lineWidth = Math.max(1, k); g.beginPath(); for (let q = 0; q <= j; q++) g.lineTo(cx + t.p[q * 3] * k, cy + t.p[q * 3 + 1] * k); g.stroke(); const q = j * 3; fish(g, cx + t.p[q] * k, cy + t.p[q + 1] * k, t.p[q + 2] / 10, k, over && t.e === 1 && tick % 8 < 4);
+    // a mark for every answer so far
+    g.fillStyle = '#13262c'; g.fillRect(X, Y + h - bar, w, bar); const pw = w / f.trials.length; f.trials.forEach((r, m) => { if (m > n || m === n && !over) return; g.fillStyle = r.e === 2 ? '#8fe3a8' : r.e === 1 ? '#ff5240' : '#6e7f80'; g.fillRect(X + m * pw + pw * .14, Y + h - bar + bar * .22, Math.max(1.5, pw * .72), bar * .56); if (task === 'reversal' && m && bad(f.trials[m - 1]) !== bad(r)) { g.fillStyle = '#ffb648'; g.fillRect(X + m * pw - 1, Y + h - bar, 2, bar); } }); g.restore();
+  }
+  function garden(g, f, X, Y, w, h, i) {
+    const bar = Math.max(14, h * .15), H = h - bar, n = f.path.length / 5, j = Math.max(0, Math.min(n - 1, Math.floor(clock / 4))), p = f.path; let mx = 0, my = 0; const b0 = f.beds[0], un = (x, y) => [x - 960 * Math.round((x - b0[0]) / 960), y - 720 * Math.round((y - b0[1]) / 720)], beds = f.beds.map(b => un(...b)); for (const b of beds) { mx += b[0] / 3; my += b[1] / 3; } const k = Math.min(w / 420, H / 330), px = (x, y) => { x -= 960 * Math.round((x - mx) / 960); y -= 720 * Math.round((y - my) / 720); return [X + w / 2 + (x - mx) * k, Y + H / 2 + (y - my) * k]; };
+    g.save(); g.beginPath(); g.rect(X, Y, w, h); g.clip(); water(g, X, Y, w, H, i); for (const q of f.kelp) { const [x, y] = px(q[0], q[1]); g.fillStyle = ['#2f6b45', '#5b6b2c', '#2b6f68'][q[3]]; g.globalAlpha = .55; g.beginPath(); g.arc(x, y, q[2] * k * .8, 0, 7); g.fill(); g.globalAlpha = 1; }
+    let meals = 0; for (let q = 0; q <= j; q++) meals += p[q * 5 + 4]; const ripe = p[j * 5 + 3]; f.beds.forEach((b, m) => { const [x, y] = px(...b), on = ripe >> m & 1; g.strokeStyle = on ? '#ffe27a' : 'rgba(240,235,200,.4)'; g.lineWidth = Math.max(1, 2 * k); g.beginPath(); g.arc(x, y, f.trample * k, 0, 7); g.stroke(); g.fillStyle = on ? '#ffe27a' : '#3f8a68'; const r = on ? 11 * k + Math.sin(clock * .15) : 4.5 * k; for (let q = 0; q < 5; q++) { const a = q * 1.257; g.beginPath(); g.arc(x + Math.cos(a) * r * .7, y + Math.sin(a) * r * .7, Math.max(1.2, r * .55), 0, 7); g.fill(); } });
+    let lx = null; for (let q = Math.max(0, j - 70); q <= j; q++) { const [x, y] = px(p[q * 5], p[q * 5 + 1]); if (lx !== null && Math.hypot(x - lx[0], y - lx[1]) < 40) { g.strokeStyle = `rgba(255,205,150,${.6 * (1 - (j - q) / 70)})`; g.lineWidth = Math.max(1.2, 3 * k); g.beginPath(); g.moveTo(...lx); g.lineTo(x, y); g.stroke(); } lx = [x, y]; } const [x, y] = px(p[j * 5], p[j * 5 + 1]); let ate = false; for (let q = Math.max(0, j - 5); q <= j; q++) ate ||= p[q * 5 + 4]; if (ate) { g.strokeStyle = '#d8ffb0'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 26 * k, 0, 7); g.stroke(); } fish(g, x, y, p[j * 5 + 2] / 10, Math.max(1, k * 2.6), false);
+    g.fillStyle = '#13262c'; g.fillRect(X, Y + H, w, bar); for (let q = 0; q < meals; q++) { g.fillStyle = '#ffe27a'; g.fillRect(X + 5 + q * Math.min(12, (w - 10) / 11), Y + H + bar * .24, Math.min(8, (w - 10) / 14), bar * .52); } g.restore();
+  }
+  function labyrinth(g, f, X, Y, w, h, i) {
+    let n = plan.at.findIndex(v => clock < v) - 1; if (n < 0) n = 4; const L = f.levels[n], tick = clock - plan.at[n], pts = L.p.length / 3, at = Math.max(0, Math.min(pts - 1, tick / 3)), j = Math.floor(at), over = tick / 3 >= pts - 1, bar = Math.max(14, h * .15), H = h - bar, k = Math.min(w / (L.w + 14), H / (L.h + 14)), cx = X + w / 2, cy = Y + H / 2; g.save(); g.beginPath(); g.rect(X, Y, w, h); g.clip(); water(g, X, Y, w, H, i);
+    g.fillStyle = '#6d5b47'; for (let q = 0; q < L.r.length; q += 2) { g.beginPath(); g.arc(cx + L.r[q] * k, cy + L.r[q + 1] * k, 10 * k, 0, 7); g.fill(); } g.fillStyle = '#8f7a5e'; for (let q = 0; q < L.r.length; q += 2) g.fillRect(cx + (L.r[q] - 4) * k, cy + (L.r[q + 1] - 6) * k, 6 * k, 4 * k);
+    if (!(over && L.e)) { g.fillStyle = '#ffe27a'; for (let q = 0; q < 5; q++) { const a = q * 1.257 + clock * .02; g.beginPath(); g.arc(cx + (L.g[0] + Math.cos(a) * 7) * k, cy + (L.g[1] + Math.sin(a) * 7) * k, 5 * k, 0, 7); g.fill(); } }
+    g.strokeStyle = 'rgba(255,205,150,.55)'; g.lineWidth = Math.max(1.2, 3 * k); g.beginPath(); for (let q = 0; q <= j; q++) g.lineTo(cx + L.p[q * 3] * k, cy + L.p[q * 3 + 1] * k); g.stroke(); const q = j * 3, x = cx + L.p[q] * k, y = cy + L.p[q + 1] * k; if (over && L.e) { g.strokeStyle = '#d8ffb0'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 22 * k + 4, 0, 7); g.stroke(); } fish(g, x, y, L.p[q + 2] / 10, Math.max(1, k * 2.1), false);
+    g.fillStyle = '#13262c'; g.fillRect(X, Y + H, w, bar); for (let m = 0; m < 5; m++) { const o = f.levels[m], d = m < n || m === n && over, s = o.e ? Math.min(1, (3 * o.best - o.n) / (2 * o.best)) : 0, bw = w / 5; g.fillStyle = '#29424a'; g.fillRect(X + m * bw + 3, Y + H + bar * .24, bw - 6, bar * .52); if (d) { g.fillStyle = o.e ? '#8fe3a8' : '#ff5240'; g.fillRect(X + m * bw + 3, Y + H + bar * .24, o.e ? Math.max(3, (bw - 6) * s) : 3, bar * .52); } } g.restore();
+  }
+  const tank = (...q) => (task === 'patches' ? garden : task === 'maze' ? labyrinth : choice)(...q);
+  function postcard() {
+    const c = $('big'), k = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight, cols = Math.max(3, Math.min(6, Math.round(w / h * 2))), cw = (w - 6 * (cols - 1)) / cols, ch = (h - 6) / 2; if (c.width !== Math.round(w * k) || c.height !== Math.round(h * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); } const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.fillStyle = '#f4ecd8'; g.fillRect(0, 0, w, h); ['learner', 'colony'].forEach((id, r) => films.maze[id].slice(0, cols).forEach((f, i) => labyrinth(g, f, i * (cw + 6), r * (ch + 6), cw, ch, i)));
+  }
+  function draw() {
+    if (small) return postcard();
+    const k = Math.min(2, devicePixelRatio || 1); for (const r of rows) { const { cols, rows: n } = grid(r.c), w = r.c.clientWidth, gap = 8, cw = (w - gap * (cols - 1)) / cols, ch = cw * (task === 'patches' ? .98 : 1.02), h = ch * n + gap * (n - 1); if (!w) continue; const box = r.c.getBoundingClientRect(); if (r.c.height !== Math.round(h * k) || r.c.width !== Math.round(w * k)) { r.c.style.height = h + 'px'; r.c.width = Math.round(w * k); r.c.height = Math.round(h * k); } else if (box.bottom < -50 || box.top > innerHeight + 50) continue; const g = r.c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h); r.films.forEach((f, i) => tank(g, f, (i % cols) * (cw + gap), Math.floor(i / cols) * (ch + gap), cw, ch, i)); }
+    if ($('zoom').open && zoomed) { const c = $('big'), w = c.clientWidth, h = w * .66; c.style.height = h + 'px'; c.width = w * k; c.height = h * k; const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); tank(g, films[task][zoomed.id][zoomed.i], 0, 0, w, h, zoomed.i); }
+  }
+  $('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; }; $('speed').onclick = () => { speed = (speed + 1) % 3; $('speed').textContent = `Speed ${SPEED[speed]}×`; }; $('again').onclick = () => { clock = 0; playing = true; $('play').textContent = 'Pause'; }; $('close').onclick = () => $('zoom').close(); new ResizeObserver(draw).observe($('rows'));
+  if (still) $('play').textContent = 'Play';
+
+  // ---------- what the examiners checked
+  const T = scores.tasks, row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`, P = perception, p100 = v => Math.round(v * 100) + '%', cheats = t => Object.entries(T[t].fish).filter(([, f]) => f.cheat).map(([, f]) => row(f.label, Math.round(f.score) || 0)).join('');
+  $('notes').innerHTML = `<div><h3>Can Colony’s fish see the clues?</h3><p>A low score only means something if the answer is yes. In ${P.seas} seas:</p><table>${row('Both anemones in view', p100(P.colour['both anemones in view when the choice begins']))}${row('Chooses well before any lesson', p100(P.colour['safe choices before any lesson']))}${row('Chooses well after eight', p100(P.colour['safe choices after 8 lessons']))}${row('Swims to a ripe patch nearby', p100(P.patches['swims to a ripe patch 62 units away and eats']))}${row('Has kelp to find its way by', p100(P.patches['had kelp in view there']))}${row('Whiskers tell rock from a way through', p100(P.maze['times one reading tells them apart']))}${row('Swims to food in sight in a maze', p100(P.maze['swims to food in sight and eats']))}</table></div><div><h3>Can a shortcut pass?</h3><p>Each cheat gets any help it wants, short of the answer. The pass mark is 50, and the low end of the likely range has to reach it.</p><table><tr><th>One sting</th><th></th></tr>${cheats('sting')}<tr><th>Patch regrowth</th><th></th></tr>${cheats('patches')}<tr><th>Colour reversal</th><th></th></tr>${cheats('reversal')}<tr><th>Mazes</th><th></th></tr>${cheats('maze')}</table></div><div><h3>How it is kept honest</h3><ul><li>The body, the water and the physics are Colony’s own code, version ${scores.colony}.</li><li>Fish that sit the exam honestly feel only what Colony’s organs feel. No map, no count of the time, no names for places.</li><li>Every colour choice is repeated with the colours changed over and in a mirror, so a favourite colour or side is worth nothing.</li><li>Scores come from ${T.sting.seas} practice seas. ${64} more are sealed, and nobody has run them.</li><li>The page shows the first eight seas, whether or not they flatter anyone.</li></ul><p>Colony is by Astra: <a href="https://ssullivan.github.io/colony/">visit the pond</a>.</p></div>`;
+  function loop(ms) { requestAnimationFrame(loop); const dt = Math.min(.1, (ms - last) / 1000 || 0); last = ms; if (playing) { clock += dt * SPEED[speed] * (task === 'patches' ? 60 : 34); if (clock > plan.end) clock = 0; draw(); } else if ($('zoom')?.open) draw(); }
+  addEventListener('hashchange', () => { const t = location.hash.slice(1); if (ABOUT[t] && t !== task) open(t); }); open(task); if (small) { const c = $('big'); document.body.replaceChildren(c, $('rows')); $('rows').hidden = true; c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border-radius:0'; speed = 1; draw(); addEventListener('resize', draw); } requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

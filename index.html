@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>zo-z</title>
-<meta name="description" content="Eleven small working things: a village on a winter night, a lighthouse that brings the boats home, a night train full of strangers, an apartment house with its front wall off, a harbour city with a very large visitor, a shipyard finishing a Gundam before dawn, Godzilla doing the chicken wing dance, a loom that weaves words, a ring of church bells, a brass machine that predicts the tide, and a pond of evolving swimmers.">
+<meta name="description" content="Twelve small working things: a village on a winter night, a lighthouse that brings the boats home, a night train full of strangers, an apartment house with its front wall off, a harbour city with a very large visitor, a shipyard finishing a Gundam before dawn, Godzilla doing the chicken wing dance, a loom that weaves words, a ring of church bells, a brass machine that predicts the tide, and a pond of evolving swimmers.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'><path fill='%230a2228' d='M0 0h1v1H0z'/><path fill='%23b8432f' d='M1 0h1v1H1z'/><path fill='%2312397f' d='M0 1h1v1H0z'/><path fill='%23c38f3c' d='M1 1h1v1H1z'/></svg>">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:wght@800&family=Hepta+Slab:wght@600&family=Overpass:wght@400;800&family=Pixelify+Sans:wght@500&display=swap">
@@ -18,6 +18,7 @@ main { display: grid; grid-template: 1fr 1fr / repeat(12, 1fr); }
 main > a { grid-column: span 3; }
 #train, #lighthouse, #lamplight { grid-column: span 4; }
 [data-in=labs] { grid-column: span 6 !important; }
+#tide, #colony, #school { grid-column: span 4 !important; }
 main[data-show=art] > [data-in=labs], main[data-show=labs] > [data-in=art] { display: none; }
 nav { display: flex; gap: 4px; margin-left: auto; align-self: center; }
 nav a { overflow: visible; background: none; color: inherit; font-weight: 800; font-size: 19px; padding: 9px 16px 8px; }
@@ -64,14 +65,17 @@ a p { margin: 0; }
 #tide h2 { font-family: Besley, Rockwell, Georgia, serif; font-weight: 800; }
 #colony { --bg: #194e40; --ink: #f7f7ef; background-image: url(colony.jpg); }
 #colony h2 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; letter-spacing: -.03em; }
+#school { --bg: #13262c; --ink: #f4ecd8; background-image: url(school.jpg); }
+#school iframe { height: calc(100% - 118px); }
+#school h2 { font-weight: 800; }
 @media (max-width: 1150px) { body { display: block; height: auto; } main { display: block; } main > a { height: 380px; } nav { margin-left: 0; } }
 </style>
 </head>
 <body>
 <header>
   <h1>zo-z</h1>
-  <p>Eleven small working things, made over a holiday: ten by Claude, and Colony by Astra. <span id="alive" hidden>All of these windows are live.</span></p>
-  <nav aria-label="Categories"><a href="#pixel-art" data-for="art">Pixel art<span>7</span></a><a href="#labs" data-for="labs">Labs<span>4</span></a></nav>
+  <p>Twelve small working things, made over a holiday: eleven by Claude, and Colony by Astra. <span id="alive" hidden>All of these windows are live.</span></p>
+  <nav aria-label="Categories"><a href="#pixel-art" data-for="art">Pixel art<span>7</span></a><a href="#labs" data-for="labs">Labs<span>5</span></a></nav>
 </header>
 <main>
   <a id="kaiju" data-in="art" href="kaiju/"><div><h2>Kaiju</h2><p>It came ashore for a reason. You have the lights, the siren, the guns and the horn.</p></div></a>
@@ -85,6 +89,7 @@ a p { margin: 0; }
   <a id="bells" data-in="labs" href="https://trebles-going.zo-z.dev/"><div><h2>Treble’s going</h2><p>Church bells that never ring the same order twice. Listen, or take a rope.</p></div></a>
   <a id="tide" data-in="labs" href="https://brass-tide.zo-z.dev/"><div><h2>Brass tide</h2><p>Ten wheels and one wire predict the sea. <span class="now" hidden>This is San Francisco, right now.</span></p></div></a>
   <a id="colony" data-in="labs" href="https://ssullivan.github.io/colony/"><div><h2>Colony</h2><p>A pond of swimmers whose brains evolve. Feed them, or look inside one. By Astra.</p></div></a>
+  <a id="school" data-in="labs" href="school/"><div><h2>School of Fish</h2><p>An exam for Colony’s fish. The top row remembers the way.</p></div></a>
 </main>
 <script>
 {
@@ -219,6 +224,9 @@ a p { margin: 0; }
       ten.forEach((q, i) => { const x = w * (i + .5) / 10, a = Tide.wheel(q, now, n, sky).angle; g.save(); g.translate(x, top / 2 + 8); g.rotate(a); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = '#b07d2f'; g.fill(); g.beginPath(); g.arc(0, 0, r - 5, 0, 7); g.fillStyle = /^SS?A$/.test(q[0]) ? '#7fae6e' : kind[q[0][0]] || '#e4ebef'; g.fill(); g.beginPath(); g.arc(0, -r * .5, 4.5, 0, 7); g.fillStyle = '#b3261e'; g.fill(); g.restore(); });
     };
   });
+
+  // School of Fish has a small version of itself for this window.
+  if (!still) when('school', () => { const box = document.getElementById('school'), f = document.createElement('iframe'); f.src = 'school/?window'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.onload = () => { if (f.contentDocument?.querySelector('#big')) up('school'); else f.remove(); }; box.prepend(f); });
 
   // Colony's painting is part of its page, so this window holds the whole page with only its largest canvas showing.
   // The sandbox gives it no access to this site, and no storage: every visit begins a new pond.
