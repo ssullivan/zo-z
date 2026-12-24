@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lighthouse</title>
+<meta name="description" content="A pixel-art lighthouse on a winter night. Six boats find their way home through a reef, knowing only what the light tells them. Watch the keeper, or keep the light yourself.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><rect width='8' height='8' fill='%230d1a2d'/><path fill='%23ffd98a' d='M0 1l3 1v1L0 4zM8 1L5 2v1l3 1z'/><path fill='%23f1eee4' d='M3 2h2v6H3z'/><path fill='%23b8352c' d='M3 1h2v1H3zM3 4h2v2H3z'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;1,400&family=Pixelify+Sans:wght@500&display=swap">
+<style>
+:root { color-scheme: dark; --deep: #0d1a2d; --ink: #e9eef4; --soft: #9fb2c8; --key: #1c3050; --lamp: #ffd98a; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--deep); color: var(--ink); font: 17px/1.4 Alegreya, Georgia, serif; display: grid; grid-template-rows: minmax(0, 1fr) 252px; }
+#stage { position: relative; overflow: hidden; }
+#view { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 50% 62%; image-rendering: pixelated; }
+#view.hot { cursor: pointer; }
+#tip { position: absolute; pointer-events: none; background: var(--deep); padding: 4px 10px 5px; font-size: 16px; max-width: 290px; width: max-content; transform: translate(-50%, -100%); }
+#below { display: grid; grid-template-columns: minmax(420px, 5fr) 190px minmax(0, 6fr); gap: 32px; width: 100%; max-width: 1360px; margin: 0 auto; padding: 16px 24px 16px; }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+h1, #time { font: 500 36px/1 'Pixelify Sans', 'Courier New', monospace; margin: 0; }
+#time { font-size: 30px; }
+#date { flex: 1; color: var(--soft); }
+#now { margin: 5px 0 9px; color: var(--soft); min-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#now.ask { color: var(--lamp); }
+.row { display: flex; gap: 8px; margin-bottom: 8px; }
+button { font: inherit; color: var(--ink); background: var(--key); border: 0; min-height: 40px; padding: 0 13px; cursor: pointer; white-space: nowrap; }
+button:hover { background: #28416a; }
+button[aria-pressed=true] { background: var(--ink); color: var(--deep); }
+button:focus-visible, #log:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+#light button { flex: 1 1 0; position: relative; min-height: 46px; touch-action: none; user-select: none; }
+#light i { position: absolute; left: 0; bottom: 0; height: 5px; width: 100%; background: var(--lamp); transform-origin: 0 0; }
+#light i.low { background: #ff7d6b; }
+#light button:active { background: #345488; }
+#next.ready { background: var(--lamp); color: #2a1c05; }
+figure { margin: 0; }
+#chart { width: 190px; height: 176px; display: block; }
+figcaption { font-size: 14.5px; line-height: 1.2; color: var(--soft); margin-top: 6px; }
+#log { overflow-y: auto; margin: 0; padding: 0 12px 0 0; list-style: none; scrollbar-color: #35507a transparent; }
+#log li { display: grid; grid-template-columns: 56px minmax(0, 1fr); padding: 4px 0; color: var(--soft); }
+#log li:last-child { color: var(--ink); }
+#log time { font-variant-numeric: tabular-nums lining-nums; }
+@media (max-width: 980px) { body { height: auto; grid-template-rows: 56vh auto; } #below { grid-template-columns: minmax(0, 1fr) 190px; } #log { grid-column: 1 / -1; height: 280px; } .row { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="view" role="img" aria-label="A lighthouse on a rock at night, with a reef, a quay and a village across the bay. The log below says what happens."></canvas>
+  <div id="tip" hidden></div>
+</div>
+<div id="below">
+  <div>
+    <div class="head"><h1>Lighthouse</h1><span id="date"></span><span id="time">16:00</span></div>
+    <p id="now" aria-live="polite"></p>
+    <div class="row" id="light">
+      <button id="wind" title="The clockwork that turns the light. Or hold W">Hold to wind<i></i></button>
+      <button id="trim" title="T">Trim the wick<i></i></button>
+      <button id="horn" title="H">Sound the horn</button>
+    </div>
+    <div class="row">
+      <button id="off" aria-pressed="false">Give the keeper the night off</button>
+      <button id="sound" aria-pressed="false">Sound</button>
+    </div>
+    <div class="row">
+      <button id="play">Pause</button>
+      <button id="speed">Speed 1×</button>
+      <button id="skip">Skip an hour</button>
+      <button id="next">Another night</button>
+    </div>
+  </div>
+  <figure>
+    <canvas id="chart" role="img" aria-label="Chart of the reef"></canvas>
+    <figcaption>Where each skipper thinks they are. The circle is their doubt.</figcaption>
+  </figure>
+  <ol id="log" tabindex="0" aria-label="The night's log"></ol>
+</div>
+<script src="village.js"></script>
+<script src="tide.js"></script>
+<script src="eastport.js"></script>
+<script src="sea.js"></script>
+<script src="paint.js"></script>
+<script src="sound.js"></script>
+<script>
+{
+  const { createNight, clock, DT, LAMP, COTTAGE, QUAY, ROCKS } = Sea, { W, H } = createSeaPainter, $ = id => document.getElementById(id);
+  const view = $('view'), tip = $('tip'), painter = createSeaPainter(view), sound = createSeaSound(), SPEEDS = [1, 3, 10], still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let S, playing = !still, speed = 0, written = 0, owed = 0, last = 0, drawn = 0, mouse = null, shown = '', said = '', clockTime = 0;
+
+  const today = () => { const d = new Date(); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2020, 0, 1)) / 864e5); };
+  const fromHash = () => { const m = /^#night-(\d{1,6})$/.exec(location.hash); return m ? +m[1] : today(); };
+  function begin(n) {
+    const off = S && S.off; S = createNight(n); S.off = !!off; painter.setNight(S); written = 0; owed = 0; $('log').textContent = ''; $('next').classList.remove('ready'); said = '';
+    $('date').textContent = S.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    window.night = S;        // for anyone curious in the console
+  }
+  function write() {
+    const d = $('log'); if (written === S.log.length) return; const stay = d.scrollHeight - d.scrollTop - d.clientHeight > 40;
+    for (; written < S.log.length; written++) { const e = S.log[written], li = document.createElement('li'), t = document.createElement('time'), s = document.createElement('span'); t.textContent = e.time; s.textContent = e.text; li.append(t, s); d.append(li); }
+    if (!stay) d.scrollTop = d.scrollHeight;
+  }
+  const run = n => { while (n-- > 0) S.tick(); };
+
+  // ---- the chart: only what the skippers know
+  const chart = $('chart'), cg = chart.getContext('2d'), CW = 190, CH = 176, ratio = Math.min(2, devicePixelRatio || 1); chart.width = CW * ratio; chart.height = CH * ratio;
+  const K = .37, px = x => 83 + x * K, py = z => CH + 24 - z * K;
+  function drawChart() {
+    const g = cg; g.setTransform(ratio, 0, 0, ratio, 0, 0); g.fillStyle = '#1b3a57'; g.fillRect(0, 0, CW, CH);
+    g.save(); g.beginPath(); g.rect(0, 0, CW, CH); g.clip();
+    if (S.glow > .05) for (const a of [S.turn, S.turn + Math.PI]) { g.beginPath(); g.moveTo(px(LAMP.x), py(LAMP.z)); g.arc(px(LAMP.x), py(LAMP.z), 250, a - Math.PI / 2 - .06, a - Math.PI / 2 + .06); g.fillStyle = `rgba(255,217,138,${.30 * S.glow})`; g.fill(); }
+    g.strokeStyle = '#7f9db8'; g.setLineDash([3, 3]); g.lineWidth = 1; g.beginPath(); for (const [x, z] of [[61, 540], [61, 235], [20, 150], [3, 114]]) g.lineTo(px(x), py(z)); g.stroke(); g.setLineDash([]);
+    for (const r of ROCKS) { const at = h => r.r * K * Math.sqrt(Math.max(0, (r.h - h) / 6)); g.beginPath(); g.arc(px(r.x), py(r.z), Math.max(2.5, at(S.tide - 1)), 0, 7); g.fillStyle = '#2f6270'; g.fill(); const dry = at(S.tide); if (dry > .4) { g.beginPath(); g.arc(px(r.x), py(r.z), dry, 0, 7); g.fillStyle = '#d8c48c'; g.fill(); } }
+    g.fillStyle = '#d8c48c'; g.beginPath(); g.ellipse(px(-46), py(170), 16, 7, 0, 0, 7); g.fill(); g.fillRect(px(QUAY.x), py(114), CW, 6); g.fillStyle = '#b8352c'; g.beginPath(); g.arc(px(LAMP.x), py(LAMP.z), 3, 0, 7); g.fill();
+    for (const b of S.boats) {
+      if (b.state === 'out') continue; const home = b.state === 'home', sure = b.state !== 'coming' && b.state !== 'lying off', x = px(b.x + (sure ? 0 : b.ex)), y = py(b.z + (sure ? 0 : b.ez)); if (y < -20) continue;
+      if (!sure) { g.beginPath(); g.arc(x, y, Math.max(3, b.doubt * K), 0, 7); g.strokeStyle = b.state === 'lying off' ? '#ff9d8a' : '#ffd98a'; g.stroke(); }
+      g.fillStyle = '#' + b.hull.toString(16).padStart(6, '0'); g.strokeStyle = '#fff'; g.beginPath(); g.arc(x, y, home ? 2 : 2.6, 0, 7); g.fill(); if (!home) g.stroke();
+    }
+    g.restore();
+  }
+
+  // ---- pointing at things. The picture is drawn like object-fit: cover, held at 62% down
+  function toPicture(e) { const r = view.getBoundingClientRect(), k = Math.max(r.width / W, r.height / H); return { x: (e.clientX - r.left - (r.width - W * k) * .5) / k, y: (e.clientY - r.top - (r.height - H * k) * .62) / k, sx: e.clientX - r.left, sy: e.clientY - r.top }; }
+  const ago = m => m < 1.5 ? 'just now' : m < 90 ? `${Math.round(m)} minutes ago` : `${Math.round(m / 60)} hours ago`;
+  function under(p) {
+    for (const b of [...S.boats].sort((a, b) => a.z - b.z)) { if (b.state === 'out') continue; const k = 400 / b.z, [x, y] = painter.place(b.x, S.tide, b.z); if (Math.abs(p.x - x) < 4 * k + 2 && p.y < y + 3 && p.y > y - 7 * k - 4) return { boat: b }; }
+    const [lx, ly] = painter.place(LAMP.x, LAMP.y, LAMP.z), [cx, cy] = painter.place(COTTAGE, 11, 170);
+    if (Math.abs(p.x - lx) < 11 && p.y > ly - 14 && p.y < 133) return { tower: true };
+    if (Math.abs(p.x - cx) < 14 && Math.abs(p.y - cy) < 12) return { cottage: true };
+    if (S.dinghy.out) { const [x, y] = painter.place(S.dinghy.x, S.tide, S.dinghy.z); if (Math.hypot(p.x - x, p.y - y) < 8) return { keeper: true }; }
+    if (p.x > 336 && p.x < 462 && p.y > 82 && p.y < 113) return { village: true };
+    return null;
+  }
+  function describe(u) {
+    if (!u) return ''; const k = S.keeper;
+    if (u.boat) { const b = u.boat; return `${b.name}: ` + (b.state === 'home' ? `home since ${clock(b.homeAt)}` : b.state === 'aground' ? `aground on ${b.rock.name}` : b.state === 'left' ? `left on ${b.rock.name}, crew ashore` : b.state === 'towed' ? 'coming in on a line' : (b.state === 'lying off' ? 'lying off, waiting. ' : 'making for home. ') + (b.seen < 0 ? 'Has not seen the light yet' : `Last sure of the way ${ago(S.t - b.seen)}`)); }
+    if (u.tower) return !S.lit ? 'The lamp is out' : `${S.weight > 0 ? 'The clockwork is good for ' + Math.max(1, Math.round(S.weight * 85)) + ' minutes' : 'The clockwork has run down'}${S.wick < .5 ? ', and the wick is smoking' : ''}`;
+    if (u.cottage) return k.asleep && S.t < 893 ? 'The keeper is asleep in the chair. Knock on the window' : k.in === 'cottage' ? `The keeper is ${k.doing}` : 'Nobody in';
+    if (u.keeper) return `The keeper: ${k.doing}`;
+    return 'Lamplight, across the bay';
+  }
+  view.addEventListener('pointermove', e => { mouse = toPicture(e); }); view.addEventListener('pointerleave', () => { mouse = null; });
+  view.addEventListener('click', e => { const u = under(toPicture(e)); if (!u) return; if (u.cottage) S.wake(); if (u.village) location.href = 'https://lamplight.zo-z.dev/#night-' + S.night; });
+
+  // ---- keeping the light
+  const hold = v => { S.hands.wind = v; };
+  $('wind').addEventListener('pointerdown', () => hold(true)); for (const e of ['pointerup', 'pointercancel', 'blur']) addEventListener(e, () => hold(false));
+  $('wind').addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hold(true); } }); addEventListener('keyup', () => hold(false));
+  const trim = () => { if (S.t < 893 && !S.done) S.trim('You'); }, horn = () => { if (!S.done) S.horn('You'); };
+  $('trim').onclick = trim; $('horn').onclick = horn;
+  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(); if (k === 'w') hold(true); else if (!e.repeat && k === 't') trim(); else if (!e.repeat && k === 'h') horn(); });
+  $('off').onclick = () => { S.off = !S.off; };
+  function setPlay(v) { playing = v; $('play').textContent = v ? 'Pause' : 'Play'; }
+  $('play').onclick = () => setPlay(!playing);
+  $('speed').onclick = () => { speed = (speed + 1) % SPEEDS.length; $('speed').textContent = `Speed ${SPEEDS[speed]}×`; painter.gentle = [1, .5, .15][speed]; };
+  $('sound').onclick = () => $('sound').setAttribute('aria-pressed', sound.toggle());
+  $('skip').onclick = () => { run(60 / (4 / 3) / DT); S.events.length = 0; };
+  $('next').onclick = () => { const day = Math.random() < .25 ? (Math.random() < .5 ? 24 : 31) : 1 + Math.floor(Math.random() * 62), n = Math.round((Date.UTC(2020 + Math.floor(Math.random() * 27), 11, day) - Date.UTC(2020, 0, 1)) / 864e5); history.replaceState(null, '', '#night-' + n); begin(n); setPlay(true); };
+  addEventListener('hashchange', () => begin(fromHash()));
+
+  function status() {
+    const out = S.boats.filter(b => !['home', 'left'].includes(b.state)).length, k = S.keeper; let ask = false, text;
+    if (S.done) text = 'Morning.'; else if (S.dinghy.out) { ask = S.lit && S.weight <= 0; text = `${ask ? 'The light has stopped, and the' : 'The'} keeper is ${k.doing}.`; }
+    else if (S.lit && S.weight <= 0) { ask = true; text = k.asleep ? 'The keeper is asleep and the light has stopped. Wind it, or knock on the window.' : 'The light has stopped turning.'; }
+    else if (!S.lit && S.t > 60 && S.t < 890) { ask = true; text = 'It is dark, and the lamp is out.'; }
+    else if (S.boats.some(b => b.state === 'aground')) { ask = true; text = `The keeper is ${k.doing}.`; }
+    else text = `${out ? `${out} still out. ` : 'Everyone is in. '}${S.off ? 'The light is yours.' : `The keeper is ${k.doing}.`}`;
+    if (text !== said) { $('now').textContent = $('now').title = said = text; $('now').classList.toggle('ask', ask); }
+    const bar = (id, v) => { const i = $(id).querySelector('i'); i.style.transform = `scaleX(${v.toFixed(3)})`; i.classList.toggle('low', v < .25); }; bar('wind', S.weight); bar('trim', S.lit ? S.wick : 0);
+    const want = S.lit ? 'Trim the wick' : 'Light the lamp'; if ($('trim').firstChild.data !== want) $('trim').firstChild.data = want;
+    $('off').setAttribute('aria-pressed', S.off); $('off').textContent = S.off ? 'Call the keeper back' : 'Give the keeper the night off';
+  }
+  function loop(ms) {
+    requestAnimationFrame(loop); const dt = Math.min(.1, (ms - last) / 1000 || 0); last = ms;
+    if (playing) { clockTime += dt; owed += dt * SPEEDS[speed] / DT; const n = Math.floor(owed); owed -= n; run(n); }
+    for (const e of S.events) sound.event(e); S.events.length = 0; sound.update(S, playing);
+    if (ms - drawn < 30) return; drawn = ms;
+    painter.frame(clockTime); drawChart(); write(); status(); $('time').textContent = clock(S.t); if (S.done) $('next').classList.add('ready');
+    const u = mouse && under(mouse), text = describe(u); view.classList.toggle('hot', !!u && (!!u.village || !!u.cottage && S.keeper.asleep && S.t < 893));
+    if (text !== shown) { tip.textContent = shown = text; tip.hidden = !text; }
+    if (text) { tip.style.left = Math.max(150, Math.min(view.clientWidth - 150, mouse.sx)) + 'px'; tip.style.top = Math.max(60, mouse.sy - 14) + 'px'; }
+  }
+  begin(fromHash()); setPlay(playing); requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
