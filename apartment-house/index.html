@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Apartment house</title>
+<meta name="description" content="A pixel-art apartment house with its front wall off, on one winter night. Twelve households who have never met hear each other through the walls, smell each other's supper on the stairs, and slowly become neighbours.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><rect width='8' height='8' fill='%23141a26'/><rect x='1' y='1' width='6' height='7' fill='%237a4438'/><rect x='2' y='2' width='1' height='1' fill='%23ffcf74'/><rect x='5' y='2' width='1' height='1' fill='%23ffcf74'/><rect x='2' y='4' width='1' height='1' fill='%23141a26'/><rect x='5' y='4' width='1' height='1' fill='%23ffcf74'/><rect x='3' y='6' width='2' height='2' fill='%23ffcf74'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;1,400&family=Pixelify+Sans:wght@500&display=swap">
+<style>
+:root { color-scheme: dark; --deep: #1a1a24; --ink: #f2ece2; --soft: #b3aeb4; --key: #3b3140; --lamp: #ffcf74; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--deep); color: var(--ink); font: 17px/1.4 Alegreya, Georgia, serif; display: grid; grid-template-columns: minmax(0, 1fr) 440px; }
+#stage { position: relative; overflow: hidden; background: #14161f; }
+#view { position: absolute; display: block; image-rendering: pixelated; cursor: pointer; }
+#tip { position: fixed; z-index: 2; pointer-events: none; background: var(--deep); padding: 5px 11px 6px; font-size: 16px; line-height: 1.3; max-width: 330px; width: max-content; transform: translate(-50%, -100%); }
+#side { display: flex; flex-direction: column; height: 100vh; padding: 20px 24px 16px; }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+h1, #time { font: 500 34px/1 'Pixelify Sans', 'Courier New', monospace; margin: 0; white-space: nowrap; }
+#time { font-size: 28px; }
+#date { color: var(--soft); }
+#now { margin: 10px 0 12px; min-height: 72px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+button { font: inherit; color: var(--ink); background: var(--key); border: 0; min-height: 40px; padding: 0 11px; cursor: pointer; white-space: nowrap; }
+button:hover { background: #57465c; }
+button:disabled { color: #8d8790; background: #2a2730; cursor: default; }
+button[aria-pressed=true] { background: var(--ink); color: var(--deep); }
+button:focus-visible, #log:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+#next.ready { background: var(--lamp); color: #2a1c05; }
+h2 { font: 500 17px/1.3 Alegreya, Georgia, serif; margin: 10px 0 8px; display: flex; justify-content: space-between; gap: 12px; }
+#count { color: var(--lamp); }
+#board { position: relative; display: grid; grid-template-columns: 154px 154px; justify-content: space-between; gap: 5px 0; }
+#board button { min-height: 32px; padding: 0 8px; font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
+#board button:nth-of-type(odd) { text-align: right; }
+#board button:nth-of-type(even) { text-align: left; }
+#lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#log { flex: 1; min-height: 120px; overflow-y: auto; margin: 14px 0 0; padding: 0 12px 0 0; list-style: none; scrollbar-color: #5d5162 transparent; }
+#log li { display: grid; grid-template-columns: 54px minmax(0, 1fr); padding: 4px 0; color: var(--soft); }
+#log li:last-child { color: var(--ink); }
+#log time { font-variant-numeric: tabular-nums lining-nums; }
+@media (max-width: 1080px) { body { display: block; height: auto; } #stage { height: 72vh; } #side { height: auto; } #log { flex: none; height: 320px; } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="view" role="img" aria-label="An apartment house with its front wall removed, six floors and a cellar, on a winter night. The log says what happens."></canvas></div>
+<div id="tip" hidden></div>
+<div id="side">
+  <div class="head"><h1>Apartment house</h1><span id="time">16:00</span></div>
+  <span id="date"></span>
+  <p id="now" aria-live="polite"></p>
+  <div class="row">
+    <button id="light" aria-pressed="false" title="People stop to talk when they can see each other">Stair light</button>
+    <button id="fuse" title="Everyone who is awake will come out to see">Pull the fuse</button>
+    <button id="sound" aria-pressed="false" title="You hear the house from whichever flat you point at">Sound</button>
+  </div>
+  <div class="row">
+    <button id="play">Pause</button>
+    <button id="speed">Speed 1×</button>
+    <button id="skip">Next hour</button>
+    <button id="next">Another night</button>
+  </div>
+  <h2><span>Click a door to leave it open</span><span id="count"></span></h2>
+  <div id="board"><svg id="lines" aria-hidden="true"></svg></div>
+  <ol id="log" tabindex="0" aria-label="The night's log"></ol>
+</div>
+<script src="../pixels.js"></script>
+<script src="../lighthouse/village.js"></script>
+<script src="../lighthouse/tide.js"></script>
+<script src="../lighthouse/eastport.js"></script>
+<script src="../lighthouse/sea.js"></script>
+<script src="../night-train/train.js"></script>
+<script src="house.js"></script>
+<script src="paint.js"></script>
+<script src="sound.js"></script>
+<script>
+{
+  const { createHouse, DT, clock, LEFT, RIGHT } = House, { W, H, floorY } = createHousePainter, $ = id => document.getElementById(id), STOPS = Train.STOPS;
+  const view = $('view'), stage = $('stage'), tip = $('tip'), board = $('board'), painter = createHousePainter(view), sound = createHouseSound(), SPEEDS = [1, 3, 10], still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let S, playing = !still, speed = 0, written = 0, owed = 0, last = 0, drawn = 0, mouse = null, over = null, shown = '', said = '', clockTime = 0, doors = [], drawnLinks = '', touched = false;
+
+  const today = () => { const d = new Date(); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2020, 0, 1)) / 864e5); };
+  const fromHash = () => { const m = /^#night-(\d{1,6})$/.exec(location.hash); return m ? +m[1] : today(); };
+  function begin(n) {
+    S = createHouse(n); painter.setNight(S); written = 0; owed = 0; $('log').textContent = ''; $('next').classList.remove('ready'); said = drawnLinks = ''; $('date').textContent = S.date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); window.house = S;
+    for (const b of doors) b.remove(); doors = []; for (const h of S.homes.slice().sort((a, b) => b.level - a.level || a.side - b.side)) { const b = document.createElement('button'); b.textContent = S.label(h); b.home = h; b.setAttribute('aria-pressed', 'false'); b.onclick = () => latch(h); b.onpointerenter = b.onfocus = e => { const r = b.getBoundingClientRect(); mouse = { x: r.left + r.width / 2, y: r.top + 6 }; over = () => ({ home: h }); }; b.onpointerleave = b.onblur = () => { over = null; }; board.append(b); doors.push(b); }
+  }
+  function latch(h) { if (!S.done) { S.ajar(h.i); touched = true; } }
+  function write() { const d = $('log'); if (written === S.log.length) return; const stay = d.scrollHeight - d.scrollTop - d.clientHeight > 40; for (; written < S.log.length; written++) { const e = S.log[written], li = document.createElement('li'), t = document.createElement('time'), s = document.createElement('span'); t.textContent = e.time; s.textContent = e.text; li.append(t, s); d.append(li); } if (!stay) d.scrollTop = d.scrollHeight; }
+  const run = n => { while (n-- > 0) S.tick(); };
+
+  // ---- the picture is as tall as the window unless that would cut the sides off the house
+  let k = 1, ox = 0, oy = 0;
+  function fit() { const w = stage.clientWidth, h = stage.clientHeight; k = Math.min(Math.max(w / W, h / H), w / 288); ox = (w - W * k) / 2; oy = (h - H * k) * (H * k > h ? .45 : 1); Object.assign(view.style, { width: W * k + 'px', height: H * k + 'px', left: ox + 'px', top: oy + 'px' }); drawnLinks = ''; }
+  new ResizeObserver(fit).observe(stage);
+
+  // ---- who knows whom: a line for every pair of doors that have met
+  function lines(hot) {
+    const key = S.links.length + '|' + (hot ? hot.i : '') + '|' + board.clientWidth + '|' + S.links.filter(l => S.t - l.t < 25).length; if (key === drawnLinks) return; drawnLinks = key; const svg = $('lines'), box = board.getBoundingClientRect(); svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+    const at = i => { const b = doors.find(b => b.home.i === i), r = b.getBoundingClientRect(); return { x: b.home.side ? r.left - box.left : r.right - box.left, y: r.top - box.top + r.height / 2, side: b.home.side }; }; let out = '';
+    for (const l of S.links) { const a = at(l.a), b = at(l.b), fresh = S.t - l.t < 25, on = hot && (l.a === hot.i || l.b === hot.i), s = a.side ? -1 : 1, d = a.side === b.side ? `M${a.x} ${a.y}C${a.x + s * (14 + Math.abs(a.y - b.y) * .26)} ${a.y} ${b.x + s * (14 + Math.abs(a.y - b.y) * .26)} ${b.y} ${b.x} ${b.y}` : `M${a.x} ${a.y}L${b.x} ${b.y}`; out += `<path d="${d}" fill="none" stroke="${fresh || on ? '#fff' : '#ffcf74'}" stroke-width="${fresh || on ? 2.5 : 1.5}" opacity="${hot && !on ? .18 : fresh || on ? 1 : .6}"/>`; }
+    svg.innerHTML = out; const n = S.links.length; $('count').textContent = n ? `${n} pair${n > 1 ? 's' : ''} have met` : 'All strangers';
+  }
+
+  // ---- pointing at things
+  function under(e) {
+    const r = view.getBoundingClientRect(), x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k; if (x < 105 || x > 375) { const p = near(x, y); return p ? { person: p } : null; } const p = near(x, y); if (p) return { person: p, home: S.homes[p.h] };
+    if (y > 262) return { cellar: true }; const l = Math.floor((254 - y) / 38); if (y > 254 || l > 5) return null; if (x > LEFT && x < RIGHT) return { stairs: true }; return { home: S.homes.find(h => h.level === l && h.side === (x < 240 ? 0 : 1)) };
+  }
+  const near = (x, y) => [...S.people.filter(p => p.h !== -2), S.cat].map(p => ({ p, x: p.pose === 'lie' && !p.moving && p.h >= 0 ? House.flatX(S.homes[p.h], 99) : p.x, y: painter.footY(p) - 7 })).filter(q => Math.abs(q.x - x) < (q.p.pose === 'lie' ? 9 : 5) && Math.abs(q.y - y) < 9).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]?.p;
+  const DOING = { piano: 'Practising, and getting the last note wrong', song: 'Playing the piano', lesson: 'Having a lesson', cough: 'Coughing', lie: 'Trying to sleep', bed: 'Reading in bed', read: 'Reading', tea: 'Drinking tea', kettle: 'Waiting for the kettle', look: 'Looking out of the window', iron: 'Ironing', fry: 'Making supper', eat: 'Eating', soup: 'Making soup', peel: 'Peeling a great many vegetables', typing: 'Writing', argue: 'Arguing', rock: 'Walking the baby up and down', talk: 'Talking', chat: 'Talking on the stairs', party: 'Out on the stairs with everyone else', sulk: 'Sitting on the stairs', sweep: 'Sweeping the stairs', stoke: 'Feeding the boiler', fuse: 'Mending the fuse', knock: 'Knocking', doze: 'Dozing in the chair', serve: 'Minding the shop', knead: 'Kneading dough', bake: 'Baking', queue: 'In the queue for bread', calling: 'Calling the cat', phone: 'On the telephone', door: 'Answering the door', pace: 'Walking up and down', hold: 'Holding the candle', errand: 'On an errand', fumble: 'Looking for a candle' };
+  function describe(o) {
+    if (!o) return ''; if (o.cellar) return S.locked ? 'The fuse box has a padlock on it now' : S.dark ? 'The fuse has gone' : 'Click to pull the fuse'; if (o.stairs) return S.dark ? 'The stairs' : `The stairs. Click to ${S.stairHeld ? 'let the light go out' : 'keep the light on'}`;
+    if (o.person) { const p = o.person; if (p.cat) return `${p.name} the cat${p.sitting != null ? ', waiting to be let in' : ''}`; const a = p.act; return `${p.name}, ${p.who}. ${!p.awake ? 'Asleep' : p.moving && !(a && a.does === 'pace') ? p.h === -1 ? p.l === 0 && (p.x < 218 || p.x > 262) ? 'Coming in' : 'On the stairs' : 'At home' : a && (a.sound === 'cough' || a.sound === 'song' ? DOING[a.sound] : DOING[a.does]) || 'At home'}`; }
+    const h = o.home; if (!h) return ''; const n = S.links.filter(l => l.a === h.i || l.b === h.i).map(l => S.label(S.homes[l.a === h.i ? l.b : l.a])); return `${S.label(h)}${h.kind === 'baker' ? ', the bakery' : ''}. ${n.length ? `Know${h.people.length > 1 ? '' : 's'} ${n.length > 3 ? `${n.slice(0, 3).join('; ')} and ${n.length - 3} more` : n.join('; ')}` : 'Never met a neighbour'}. ${h.ajar ? 'The door is open' : 'Click to leave the door open'}`;
+  }
+  view.addEventListener('pointermove', e => { over = () => under(e); mouse = { x: e.clientX, y: e.clientY }; }); view.addEventListener('pointerleave', () => { over = null; });
+  view.addEventListener('click', e => { const o = under(e); if (!o || S.done) return; if (o.cellar) pull(); else if (o.stairs) S.light(); else if (o.home) latch(o.home); });
+
+  const pull = () => { S.trip('You'); touched = true; }; $('light').onclick = () => { S.light(); touched = true; }; $('fuse').onclick = pull;
+  function setPlay(v) { playing = v; $('play').textContent = v ? 'Pause' : 'Play'; } $('play').onclick = () => setPlay(!playing);
+  $('speed').onclick = () => { speed = (speed + 1) % SPEEDS.length; $('speed').textContent = `Speed ${SPEEDS[speed]}×`; };
+  $('skip').onclick = () => { const to = Math.min(960, (Math.floor(S.t / 60 + .001) + 1) * 60); while (!S.done && S.t < to) S.tick(); S.events.length = 0; };
+  $('sound').onclick = () => $('sound').setAttribute('aria-pressed', sound.toggle());
+  $('next').onclick = () => { const day = Math.random() < .25 ? (Math.random() < .5 ? 24 : 31) : 1 + Math.floor(Math.random() * 62), n = Math.round((Date.UTC(2020 + Math.floor(Math.random() * 27), 11, day) - Date.UTC(2020, 0, 1)) / 864e5); history.replaceState(null, '', '#night-' + n); begin(n); setPlay(true); };
+  addEventListener('hashchange', () => begin(fromHash()));
+
+  function status() {
+    let text; const T = S.train, from = STOPS[Math.max(0, T.stop - 1)].name, to = STOPS[T.stop].name, g = S.guest, where = T.digging ? 'stuck in the snow past Summit' : T.standing ? `standing at ${to}` : `between ${from} and ${to}`;
+    if (S.done) text = 'Morning.'; else if (S.dark) text = `The lights are out. ${S.party ? 'The people who were awake are out on the stairs, to see whether it is only them.' : 'Somebody will have to go down to the cellar.'}`; else if (S.phone && S.phone.ringing) text = 'The telephone is ringing in the hall. Somebody has to hear it.';
+    else if (S.t < 40 && !touched) text = 'You are the house. You cannot introduce anybody, but you can leave a door open, keep the stair light on, or put everyone in the dark.';
+    else if (S.arrived) text = `${g.name} is home. The lamp in the window is out.`; else if (S.message) text = `${g.name} missed the train, and is coming tomorrow.`; else if (T.finished) text = 'The night train is in. People are walking up from the station.'; else text = `${S.homes.find(h => h.kind === 'waiting').people[0].name} is waiting for ${g.name}. The night train is ${where}.`;
+    if (text !== said) $('now').textContent = said = text; $('light').setAttribute('aria-pressed', S.stairHeld); $('fuse').disabled = S.locked || !!S.dark; $('fuse').textContent = S.locked ? 'Fuse box locked' : 'Pull the fuse'; for (const b of doors) b.setAttribute('aria-pressed', b.home.ajar);
+  }
+  function loop(ms) {
+    requestAnimationFrame(loop); const dt = Math.min(.1, (ms - last) / 1000 || 0); last = ms; if (playing) { clockTime += dt; owed += dt * SPEEDS[speed] / DT; const n = Math.floor(owed); owed -= n; run(n); }
+    const o = over && over(), ear = o && (o.home || o.person && S.homes[o.person.h]) || null; for (const e of S.events) sound.event(e); S.events.length = 0; sound.update(S, playing && !S.done, SPEEDS[speed], ear);
+    if (ms - drawn < 30) return; drawn = ms; painter.frame(clockTime); if (oy > 0) stage.style.background = painter.sky; write(); status(); lines(o && o.home); $('time').textContent = clock(S.t); if (S.done) $('next').classList.add('ready');
+    const text = describe(o); if (text !== shown) { tip.textContent = shown = text; tip.hidden = !text; } if (text) { tip.style.left = Math.max(175, Math.min(innerWidth - 175, mouse.x)) + 'px'; tip.style.top = Math.max(tip.offsetHeight + 4, mouse.y - 14) + 'px'; }
+  }
+  begin(fromHash()); setPlay(playing); requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
