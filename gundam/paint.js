@@ -1,0 +1,102 @@
+// Paints Hangar Nine, and lends Marigold to the kaiju's city once it can walk.
+(function () {
+'use strict';
+const W = 576, H = 300, FLOOR = 268, { MID, LEVEL, LIFT, EDGE, CART, BUNKS, PHONE, STAND } = Mecha, { clamp, mix, hour, tex, rgb, FIRE, develop } = Pixels, { INK } = Robot;
+const { sin, cos, floor, round, hypot, abs, max, min, exp } = Math, TAU = Math.PI * 2, hash = (n, s = 0) => { let t = Math.imul(n ^ s * 374761393, 1540483477); t = Math.imul(t ^ t >>> 15, 668265263); return ((t ^ t >>> 13) >>> 0) / 4294967296; };
+const COAT = [0xc23b3b, 0xe0a030, 0x3f8f7a, 0x5a6fb0, 0xb0508a, 0xd8d0c0, 0x7a9a3a, 0xd07040].map(rgb), SCALE = .84, DOOR = [10, 122];
+
+window.createHangarPainter = function (canvas) {
+  canvas.width = W; canvas.height = H; const ctx = canvas.getContext('2d'), img = ctx.createImageData(W, H), out = img.data, C = new Float32Array(W * H * 3), LW = W >> 2, LH = H >> 2, LB = new Float32Array(LW * LH * 3), city = createKaijuPainter(canvas);
+  let S, now = 0, last = 0, lights = [], bits = [], steam = [], amb = [.13, .15, .21], sky = [0, 0, 0], low = [0, 0, 0], flash = 0;
+  const put = (x, y, r, g, b, a = 1) => { x = floor(x); y = floor(y); if (x < 0 || y < 0 || x >= W || y >= H) return; const i = (y * W + x) * 3; C[i] += (r - C[i]) * a; C[i + 1] += (g - C[i + 1]) * a; C[i + 2] += (b - C[i + 2]) * a; };
+  const glow = (x, y, r, g, b, a = 1) => { x = floor(x); y = floor(y); if (x < 0 || y < 0 || x >= W || y >= H) return; const i = (y * W + x) * 3; C[i] += r * a; C[i + 1] += g * a; C[i + 2] += b * a; };
+  const lum = (x, y, c) => LB[(min(LH - 1, max(0, y >> 2)) * LW + min(LW - 1, max(0, x >> 2))) * 3 + c], lay = (x, y, q, k = 1) => { x = floor(x); y = floor(y); if (x < 0 || y < 0 || x >= W || y >= H) return; const i = (y * W + x) * 3; for (let c = 0; c < 3; c++) C[i + c] = q[c] * k * (amb[c] + lum(x, y, c)); };
+  const box = (x, y, w, h, q, k = 1) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) lay(x + i, y + j, q, k); }, halo = (x, y, r, q, a) => { x = round(x); y = round(y); for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const k = 1 - hypot(i, j) / r; if (k > 0) glow(x + i, y + j, q[0], q[1], q[2], a * k * k); } };
+  const g = { lay, put, glow, halo, get now() { return now; } }, have = id => clamp(S.jobs.find(j => j.id === id).done, 0, 1), wrong = id => S.jobs.some(j => j.id === id && j.fault && (S.launched || j.known)), who = p => ({ y: LEVEL[0] + (LEVEL[min(3, floor(p.l) + 1)] - LEVEL[min(3, floor(p.l))]) * (p.l % 1) + LEVEL[floor(p.l)] - LEVEL[0] });
+  const footY = p => { const a = floor(p.l), b = min(3, a + 1); return mix(LEVEL[a], LEVEL[b], p.l - a); };
+
+  // ---------- the robot out in the city
+  const guest = {
+    at: null, on: () => S.bot.in === 'city' && S.bot.x > -60,
+    light(list, night) { if (!guest.on()) return; const b = S.bot, p = guest.at; if (have('lamps') >= 1 && p) list.push([p.head[0] + b.dir * 16, p.head[1] + 34, 46, [1, .92, .62], .62 * night]); if (p) list.push([b.x, 236, 26, [1, .72, .4], .22 * night]); },
+    draw(a) { guest.at = Robot.side({ ...a, now }, S.bot, a.GROUND + 1, SCALE, have, { eyes: have('lamps') >= 1, wink: wrong('lamps'), crooked: wrong('head') }); if (Math.random() < .10 + S.steam * .3) a.smoke({ x: guest.at.pack[0], y: guest.at.pack[1], vx: -S.bot.dir * 4, vy: -11, r: 1.6 + Math.random() * 2, t: 0, life: 3, dust: .8 }); if (S.t - S.fogAt < 3.2) { const [x, y] = guest.at.head; for (let k = 0; k < 3; k++) { const r = (now * 40 + k * 22) % 66 + 8; for (let q = -.6; q < .6; q += 1 / r) a.glow(x + S.bot.dir * cos(q) * r, y + sin(q) * r, 1, .8, .4, .4 * (1 - r / 74)); } } },
+    behind(a) { if (guest.on() && !S.city.K.awake) guest.draw(a); },
+    front(a) {
+      if (S.tarp > 0 && S.city.K.mood !== 'gone') { const K = S.city.K, d = K.dir, x0 = K.x - d * 66, n = 104 * S.tarp, breath = K.awake ? 0 : sin(now * .62) * 1.6, on = clamp(K.lie * 1.4, 0, 1); for (let i = 0; i < n; i++) { const u = i / 104, x = x0 + d * i, top = 9 + (11 + 46 * exp(-(((i - 52) / 34) ** 2)) + breath * sin(u * 3)) * on, hem = 5 + 3 * sin(i * .42); for (let y = hem; y < top; y++) { const fold = .80 + .16 * sin(i * .5 + y * .05) + .10 * (y / top), edge = y > top - 1.5 ? 1.25 : y < hem + 2 ? .7 : 1, rope = i % 26 === 13 && y < hem + 5; a.lay(x, a.GROUND - y, rope ? [.9, .8, .5] : floor(i / 13) % 2 ? [.86, .78, .62] : [.72, .34, .24], fold * edge); } } }
+      if (guest.on() && S.city.K.awake) guest.draw(a); if (guest.on() && guest.at && S.bot.carry === 'tarp') { const p = guest.at.near; for (let j = 0; j < 9; j++) for (let i = -9; i < 10; i++) if (hypot(i / 9.5, (j - 4) / 5) < 1) a.lay(p[0] + i, p[1] + j - 2, floor((i + 20) / 4) % 2 ? [.86, .78, .62] : [.72, .34, .24], j < 2 ? 1.15 : .9); }
+      if (guest.on() && guest.at && S.bot.bow > .5) { const p = guest.at.near; for (let i = -9; i < 10; i++) for (let j = 0; j < 6 - abs(i) * .4; j++) a.lay(p[0] + i, p[1] - j + 4, [.55, .26, .22], j % 2 ? .85 : 1); }
+    },
+  };
+  function setNight(s) { S = s; bits = []; steam = []; last = 0; guest.at = null; city.setNight(s.city); city.invite(guest); }
+
+  // ---------- light
+  function shine() {
+    LB.fill(0); lights = []; const work = S.started ? 1 : .25, dim = S.shake > .3 ? .6 + .4 * sin(now * 40) : 1; for (const x of [190, 288, 386]) lights.push([x, 40, 150, [1, .87, .66], .84 * work * dim]); if (S.started) lights.push([210, 262, 92, [1, .90, .74], .62 * dim], [366, 262, 92, [1, .90, .74], .62 * dim], [MID, 150, 120, [1, .92, .8], .34 * dim]); lights.push([CART + 6, 236, 44, [1, .58, .26], .75], [PHONE, 232, 22, [1, .8, .5], .3], [BUNKS, 232, 26, [.6, .6, .9], .16]); if (have('core') >= 1) lights.push([MID, 126, 44, [1, .55, .25], .22 + .06 * sin(now * 2)]);
+    for (const p of S.people) if (p.working && S.t - p.working < .3 && p.job) { const weld = floor(now * 1.3 + p.id * .7) % 3 !== 0; if (weld) lights.push([p.x + p.dir * 7, footY(p) - 6, 38, [.62, .82, 1], .55 + .5 * Math.random()]); } if (S.city.beam || flash > .05) lights.push([DOOR[0] + 40, 200, 150, S.city.look.glow, 1.3 * flash]); if (S.launched && have('lamps') >= 1) lights.push([S.bot.x, 90, 70, [1, .95, .6], .6]);
+    for (const [lx, ly, r, q, a] of lights) { const x0 = max(0, (lx - r * 2) >> 2), x1 = min(LW - 1, (lx + r * 2) >> 2), y0 = max(0, (ly - r * 2) >> 2), y1 = min(LH - 1, (ly + r * 2) >> 2); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const d = hypot(x * 4 + 2 - lx, y * 4 + 2 - ly) / r, k = d < 2 ? a * (1 / (1 + d * d * 2.4) - .094) : 0; if (k <= 0) continue; const i = (y * LW + x) * 3; LB[i] += q[0] * k; LB[i + 1] += q[1] * k; LB[i + 2] += q[2] * k; } }
+  }
+  // what you can see of the city past the door
+  function outdoors() {
+    const [a, b] = DOOR, open = a + (b - a) * S.door, t = S.t, K = S.city.K, y0 = 116; for (let y = y0; y < FLOOR; y++) for (let x = a; x < open; x++) { const k = clamp((y - y0) / (FLOOR - y0), 0, 1) ** 1.4; put(x, y, mix(sky[0], low[0], k), mix(sky[1], low[1], k), mix(sky[2], low[2], k)); if (hash(x * 131 + y * 7, 3) > .992 && t > 60 && t < 860) glow(x, y, .6, .65, .8, .8 * (1 - S.cloud)); }
+    const k = .2, base = 246, X = x => a - 32 + x * k, seen = (x, y) => x >= a && x < open && y < FLOOR; for (const w of S.city.towers) for (let i = 0; i < w.w * k + 1; i++) for (let j = 0; j < w.h * k; j++) { const x = X(w.x) + i, y = base - j; if (seen(x, y)) { put(x, y, low[0] * .12 + .015, low[1] * .12 + .02, low[2] * .12 + .035); if (S.city.lights && hash(i * 7 + j * 31 + w.seed, 2) > .72) glow(x, y, .6, .42, .18); } }
+    if (K.mood !== 'deep' && K.mood !== 'gone' && S.bot.in === 'hangar' || K.mood !== 'gone' && K.mood !== 'deep') { const kx = X(K.x), d = K.dir, lie = K.lie, q = [low[0] * .2 + .03, low[1] * .2 + .05, low[2] * .2 + .08], blob = (x, y, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (hypot(i, j) < r && seen(kx + d * x + i, base - y + j)) put(kx + d * x + i, base - y + j, ...q); }, up = 1 - lie, sink = K.x < 60 ? 14 * (1 - clamp((K.x + 30) / 90, 0, 1)) : 0; const Y = v => v - sink; blob(0, Y(mix(10, 5, lie)), 5); blob(2 + 6 * lie, Y(mix(17, 6, lie)), 4.6); blob(4 + 13 * lie, Y(mix(24, 4, lie)), 3.6); blob(7 + 15 * lie, Y(mix(29, 3, lie)), 3); blob(10 + 16 * lie, Y(mix(29, 2, lie)), 2); for (let i = 1; i < 6; i++) blob(-4 * i, Y(max(2, 8 - i * 2 + 1)), max(1, 4 - i * .6)); if (up > .5) { blob(-3, 4 - sink, 3); blob(4, 4 - sink, 3); if (seen(kx + d * 9, base - Y(30))) put(kx + d * 9, base - Y(30), ...S.city.look.eye); } if (K.glow > .1) for (let i = 0; i < 9; i++) if (i / 9 < K.glow) halo(kx - d * (8 - i * 1.2), base - Y(10 + i * 2.4), 4, S.city.look.glow, .5); if (S.city.beam && S.city.beam.high !== undefined) for (let i = 0; i < 60; i++) { const x = kx + d * (12 + i), y = base - Y(29) + i * (S.city.beam.high ? -.9 : .55); if (seen(x, y)) { glow(x, y, ...S.city.look.glow, 1); glow(x, y + 1, ...S.city.look.glow, .6); } } }
+    if (S.bot.in === 'city') { const x = X(S.bot.x); for (let j = 0; j < 30; j++) for (let i = -2; i < 3; i++) if (seen(x + i, base - j)) put(x + i, base - j, .5, .52, .6); if (seen(x, base - 27)) halo(x, base - 27, 4, [1, .9, .4], .6); } for (const f of S.city.fires) if (seen(X(f.x), base - 3)) halo(X(f.x), base - 3, 5, [1, .45, .15], .8 * f.size);
+    for (let y = 247; y < FLOOR; y++) for (let x = a; x < open; x++) { const w = S.falling > .1 || S.cloud > .6 ? .5 : .22; put(x, y, low[0] * w + .03, low[1] * w + .04, low[2] * w + .07); } if (S.falling > .05) for (let n = 0; n < 60 * S.falling; n++) { const x = a + ((hash(n, 1) * 120 + now * (4 + hash(n, 2) * 6)) % 112), y = y0 + ((hash(n, 3) * 150 + now * (18 + hash(n, 4) * 14)) % 150); if (seen(x, y)) put(x, y, .8, .85, .95, .7); }
+  }
+
+  // ---------- the building
+  function building() {
+    for (let y = 0; y < FLOOR; y++) for (let x = 0; x < W; x++) { if (y >= 116 && x >= DOOR[0] && x < DOOR[0] + (DOOR[1] - DOOR[0]) * S.door) continue; const rib = x % 8 < 1 ? .72 : x % 8 < 4 ? 1 : .88, rust = tex(x * .7, y * .4) * .3 + .82, band = y % 58 === 0 ? .7 : 1; lay(x, y, [.36, .40, .42], rib * rust * band); }
+    for (let x = 0; x < W; x++) { for (let j = 0; j < 4; j++) lay(x, 22 + j, [.34, .30, .30], j ? .8 : 1.2); const z = (x + 8) % 48, y = 6 + abs(z - 24) * .66; lay(x, y, [.34, .30, .30]); lay(x, y + 1, [.34, .30, .30], .7); } box(0, 0, W, 5, [.2, .2, .24]);
+    for (const x of [190, 288, 386]) { for (let j = 0; j < 8; j++) lay(x, 24 + j, [.2, .2, .2]); for (let j = 0; j < 4; j++) for (let i = -2 - j; i <= 2 + j; i++) lay(x + i, 30 + j, [.25, .36, .34]); if (S.started) { for (let i = -4; i < 5; i++) put(x + i, 34, 1.2, 1.05, .75); halo(x, 36, 22, [1, .8, .5], .34); } }
+    // sliding door, and the number on the wall
+    { const [a, b] = DOOR, x0 = floor(a + (b - a) * S.door); for (let y = 112; y < 116; y++) for (let x = a - 4; x < b + 40; x++) lay(x, y, [.3, .3, .34]); for (let y = 116; y < FLOOR; y++) for (let x = x0; x < min(b + 3, x0 + 113); x++) lay(x, y, (x - x0) % 28 < 2 || y % 50 < 2 ? [.26, .34, .36] : [.40, .50, .50], (x - x0) % 14 === 0 ? .8 : 1); for (let y = 114; y < FLOOR; y++) { lay(a - 1, y, [.2, .2, .24]); lay(a - 2, y, [.2, .2, .24]); } }
+    { const px = ['01110', '10001', '10001', '01111', '00001', '00010', '01100']; for (let j = 0; j < 7; j++) for (let i = 0; i < 5; i++) if (px[j][i] === '1') box(494 + i * 5, 56 + j * 5, 5, 5, [.92, .84, .60], hash(i + j * 9, 2) * .2 + .8); }
+    for (let y = FLOOR; y < H; y++) for (let x = 0; x < W; x++) { const e = y - FLOOR, line = e === 0 ? 1.2 : (x + e * 2) % 62 === 0 || e === 14 ? .72 : 1; lay(x, y, x > 206 && x < 370 && e > 3 && e < 8 && floor((x + e) / 6) % 2 ? [.72, .60, .22] : [.34, .33, .35], line * (.9 + tex(x * 1.2, y * 3) * .2)); }
+  }
+  function gantry() {
+    const steel = [.62, .52, .24], dark = [.36, .32, .22]; for (const s of [0, 1]) {
+      const lift = LIFT[s], a = s ? EDGE[1] : lift - 10, b = s ? lift + 10 : EDGE[0]; for (const l of [1, 2, 3]) { const y = LEVEL[l]; for (let x = a; x < b; x++) { lay(x, y, steel, 1.15); lay(x, y + 1, steel, x % 4 ? .8 : .5); lay(x, y + 2, dark); if (abs(x - lift) > 9) { lay(x, y - 10, steel, .9); if ((x - a) % 12 === 0) for (let j = 1; j < 10; j++) lay(x, y - j, steel, .75); } } }
+      for (const x of [s ? EDGE[1] + 1 : EDGE[0] - 3, lift - 9, lift + 8]) for (let y = LEVEL[3]; y < FLOOR; y++) { lay(x, y, dark); lay(x + 1, y, dark, .7); } for (let y = LEVEL[3]; y < FLOOR; y++) { const z = (y - LEVEL[3]) % 24, w = abs(b - a) - 22, x = s ? a + 3 + z / 24 * w : b - 4 - z / 24 * w; lay(x, y, dark, .8); }
+    }
+  }
+  function furniture() {
+    // telephone, plan of it on a tablecloth, noodle cart, bunks
+    box(PHONE - 3, 238, 7, 9, [.16, .16, .18]); box(PHONE - 4, 236, 9, 3, [.24, .24, .28]); if (S.t - S.phone < 4 && S.phone && floor(now * 9) % 2) for (const [i, j] of [[-7, -4], [7, -4], [-8, 1], [8, 1]]) glow(PHONE + i, 239 + j, 1, 1, .8);
+    box(397, 226, 34, 26, [.82, .80, .74]); for (let j = 0; j < 20; j++) for (let i = -8; i < 9; i++) if (j < 4 && abs(i) < 2 || j > 4 && j < 11 && abs(i) < 5 || j > 5 && j < 14 && abs(abs(i) - 6) < 1 || j > 10 && abs(abs(i) - 3) < 1.5) lay(414 + i, 229 + j, [.25, .35, .70]);
+    { const x = CART, open = S.t > 230; box(x - 10, 250, 26, 12, [.62, .24, .18]); box(x - 10, 250, 26, 2, [.86, .74, .50]); box(x - 8, 262, 5, 5, [.15, .15, .15]); box(x + 9, 262, 5, 5, [.15, .15, .15]); for (const k of [-9, 14]) box(x + k, 232, 1, 18, [.40, .28, .18]); for (let i = -13; i < 20; i++) for (let j = 0; j < 5; j++) lay(x + i, 228 + j, floor((i + 13) / 4) % 2 ? [.90, .86, .76] : [.76, .22, .18], j === 4 ? .8 : 1); box(x - 4, 244, 9, 6, [.45, .46, .50]); for (const k of [-6, 12]) { box(x + k, 235, 3, 4, [1, .5, .2], 1.4); halo(x + k + 1, 237, 7, [1, .5, .2], .5); } if (open && Math.random() < .3) steam.push({ x: x + Math.random() * 6 - 2, y: 243, vx: 0, vy: -9, r: 1.5, t: 0, life: 2.4 }); }
+    for (const k of [0, 1]) { const y = 262 - k * 17; box(BUNKS - 20, y, 52, 2, [.42, .32, .24]); box(BUNKS - 20, y - 3, 52, 3, k ? [.45, .50, .62] : [.60, .42, .40]); box(BUNKS - 19, y - 5, 7, 2, [.86, .84, .78]); } for (const x of [BUNKS - 21, BUNKS + 32]) box(x, 236, 1, 32, [.42, .32, .24]);
+    for (const [x, d] of [[208, 1], [368, -1]]) { box(x - 3, 262, 7, 5, [.3, .3, .34]); if (S.started) { box(x + d * 2, 261, 2, 4, [1, .95, .8], 1.6); halo(x + d * 2, 263, 8, [1, .9, .7], .5); } }
+    // stands, for whatever is not on yet
+    if (S.jobs.find(j => j.id === 'head').lifted < 1) { box(STAND.head[0] - 9, 259, 18, 2, [.45, .34, .24]); for (const k of [-8, 6]) box(STAND.head[0] + k, 261, 2, 7, [.45, .34, .24]); } if (S.jobs.find(j => j.id === 'armR').lifted < 1) { box(188, 265, 34, 2, [.3, .3, .34]); for (const k of [190, 216]) box(k, 266, 3, 3, [.12, .12, .12]); }
+    if (S.christmas) { for (let k = 0; k < 40; k++) { const u = k / 39, x = mix(EDGE[0] - 66, EDGE[1] + 66, u), y = 38 + 12 * abs(sin(u * TAU * 1.5)), q = FIRE[(k + floor(now)) % 5]; if (abs(x - MID) > 40) { glow(x, y, ...q, 1); glow(x, y + 1, ...q, .4); } } }
+  }
+  function robot() {
+    const b = S.bot; if (b.in !== 'hangar') return; if (S.launched && b.walked > 1) { Robot.side(g, b, FLOOR + 1, .98, have, { eyes: have('lamps') >= 1, wink: wrong('lamps'), crooked: wrong('head') }); return; }
+    const c = S.crane, arm = S.jobs.find(j => j.id === 'armR'), hd = S.jobs.find(j => j.id === 'head'), held = id => c.load && c.load.id === id && c.held, o = { eyes: have('lamps') >= 1 && (S.launched || S.t - S.tested < 5 && S.tested) || have('lamps') >= 1 && floor(now * .5) % 9 === 0, wink: wrong('lamps') && floor(now * 2) % 2, hatch: S.launched && S.t - S.launched < 6, armR: arm.lifted < 1 ? .5 : 1, headOn: hd.lifted };
+    if (arm.lifted < 1) { const [x, y] = held('armR') ? [c.x, c.y] : [STAND.armR[0], STAND.armR[1] - 84]; o.armX = x - (MID + 48); o.armY = -(y - 82); } if (hd.lifted < 1) { const [x, y] = held('head') ? [c.x, c.y] : [STAND.head[0], STAND.head[1] - 32]; o.headX = x - MID; o.headY = y - 57; } o.headOn = hd.lifted;
+    const part = id => id === 'armR' && arm.lifted < 1 ? .5 : id === 'head' && hd.lifted < 1 ? .72 : have(id); Robot.front(g, MID, FLOOR, part, o);
+  }
+  function crane() { const c = S.crane; for (let x = 130; x < 446; x++) { lay(x, 28, [.74, .62, .22]); lay(x, 29, [.74, .62, .22], .7); } box(c.x - 8, 26, 17, 6, [.80, .66, .22]); for (let y = 32; y < c.y - 5; y++) { lay(c.x - 1, y, [.3, .3, .3]); lay(c.x + 1, y, [.3, .3, .3]); } box(c.x - 2, c.y - 6, 5, 3, [.8, .66, .22]); lay(c.x, c.y - 3, [.7, .7, .7]); lay(c.x + 1, c.y - 2, [.7, .7, .7]); lay(c.x, c.y - 1, [.7, .7, .7]); }
+  function people() {
+    for (const p of S.people) {
+      if (p.act === 'home' && S.t < 6 + p.id || p.aboard) continue; if (p.act === 'home' && !p.chief && !p.pilot && S.t < (S.started || 1e9) + p.late) continue; const x = floor(p.x), y = floor(footY(p)) - 1, q = p.chief ? [.92, .90, .84] : p.pilot ? [.25, .45, .75] : COAT[p.coat], working = p.working && S.t - p.working < .3 && p.job && !p.moving, w = p.moving && p.l % 1 === 0 ? floor(p.step / 3) % 2 : 0;
+      if (p.act === 'nap' && !p.moving && p.until) { const by = p.id % 2 ? 258 : 241; box(x - 3, by, 8, 2, q); box(x - 6, by - 1, 3, 3, [.86, .66, .50]); if (floor(now) % 3) glow(x - 5, by - 6 - (now % 1) * 3, .7, .8, 1, .8); continue; } const sit = p.act === 'noodles' && !p.moving && p.until;
+      if (p.l % 1) { box(x - 5, y + 1, 11, 1, [.7, .6, .3]); for (const k of [-5, 5]) box(x + k, y - 11, 1, 12, [.7, .6, .3], .8); } box(x - 1 - w, y - 2 + (sit ? 1 : 0), 1, 3, [.20, .22, .30]); box(x + 1 + w, y - 2 + (sit ? 1 : 0), 1, 3, [.20, .22, .30]); box(x - 1, y - 7 + (sit ? 1 : 0), 3, 5, q); box(x - 1, y - 10 + (sit ? 1 : 0), 3, 3, [.88, .68, .52]); box(x - 1, y - 11 + (sit ? 1 : 0), 3, 1, p.chief ? [.75, .75, .78] : [.95, .80, .20]); if (!p.chief) lay(x + p.dir * 2, y - 10 + (sit ? 1 : 0), [.95, .80, .20]);
+      if (sit) { box(x + p.dir * 2, y - 5, 3, 2, [.9, .88, .8]); if (Math.random() < .05) steam.push({ x: x + p.dir * 3, y: y - 6, vx: 0, vy: -6, r: 1, t: 0, life: 1.4 }); }
+      if (working) { const hx = x + p.dir * (3 + floor(now * 5 + p.id) % 2), weld = floor(now * 1.3 + p.id * .7) % 3 !== 0; box(min(x, hx), y - 6, abs(hx - x) + 1, 1, [.88, .68, .52]); if (weld) { halo(x + p.dir * 7, y - 6, 6, [.7, .88, 1], .9); if (Math.random() < .7) for (let k = 0; k < 2; k++) bits.push({ x: x + p.dir * 7, y: y - 6, vx: (Math.random() - .5) * 40, vy: -Math.random() * 30, t: 0 }); } else box(hx + p.dir, y - 8, 1, 3, [.7, .7, .75]); }
+    }
+  }
+  function air(dt) {
+    bits = bits.filter(b => (b.t += dt) < .9).slice(-240); for (const b of bits) { b.vy += 130 * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.y > FLOOR + 4) { b.y = FLOOR + 4; b.vy *= -.3; } glow(b.x, b.y, 1, .72 - b.t * .3, .3, 1 - b.t); } if (S.steam > .1 && S.bot.in === 'hangar' && Math.random() < S.steam * .5) for (const s of [-1, 1]) steam.push({ x: S.bot.x + s * 20, y: 104, vx: s * 7, vy: -8, r: 2 + Math.random() * 2 * S.steam, t: 0, life: 3.4 });
+    steam = steam.filter(s => (s.t += dt) < s.life).slice(-120); for (const s of steam) { s.x += s.vx * dt; s.y += s.vy * dt; const r = s.r * (1 + s.t), a = .30 * (1 - s.t / s.life); for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (hypot(i, j) < r * (.7 + tex(s.x + i * 4, s.y + j * 4) * .5)) { const x = s.x + i, y = s.y + j; put(x, y, .5 + lum(x, y, 0) * .5, .5 + lum(x, y, 1) * .5, .54 + lum(x, y, 2) * .5, a); } }
+    for (const x of [190, 288, 386]) if (S.started) for (let y = 36; y < 200; y++) for (let i = -(y - 30) * .42; i <= (y - 30) * .42; i++) glow(x + i, y, 1, .85, .6, .030 * (1 - (y - 36) / 164) * (.7 + tex(x + i + now * 4, y + now * 2) * .5));
+  }
+  function frame(time, outside) {
+    now = time; const dt = clamp(time - last, 0, .1); last = time; const h = hour(S.t); sky = h[0]; low = h[1]; flash += ((S.city.beam ? 1 : 0) - flash) * .3; const day = clamp((h[2][0] + h[2][1] + h[2][2]) / 3 - .25, 0, 1) * .5; amb = [.19 + day * .5, .21 + day * .45, .29 + day * .42];
+    if (outside) { city.frame(time); return; } shine(); building(); outdoors(); furniture(); { const far = S.bot.walked > 1; if (!far) robot(); gantry(); crane(); if (far) robot(); } people(); air(dt); develop(C, out, W, H); const s = S.shake; ctx.putImageData(img, 0, 0); if (s > .05) ctx.drawImage(canvas, round(sin(now * 47) * s * 1.4), round(cos(now * 61) * s * 2));
+  }
+  return { setNight, frame, footY, city, guest };
+};
+Object.assign(window.createHangarPainter, { W, H, FLOOR, SCALE });
+})();

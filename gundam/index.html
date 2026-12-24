@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gundam night shift</title>
+<meta name="description" content="A pixel-art shipyard on the night a kaiju walks out of the sea. Ten people have until dawn to finish the Gundam they have been building for eleven years. A small piece of fan art.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><rect width='8' height='8' fill='%23202830'/><path d='M0 0h1v1H0zM7 0h1v1H7zM1 1h1v1H1zM6 1h1v1H6zM2 2h4v1H2z' fill='%23ffd23c'/><path d='M2 3h4v4H2z' fill='%23eef0f6'/><path d='M2 4h4v1H2z' fill='%23111'/><path d='M2 4h1v1H2zM5 4h1v1H5z' fill='%23ffe86a'/><path d='M3 7h2v1H3zM3 2h2v1H3z' fill='%23d62c2c'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;1,400&family=Pixelify+Sans:wght@500&display=swap">
+<style>
+:root { color-scheme: dark; --deep: #191d26; --ink: #f0f1f5; --soft: #aab0bd; --key: #2c3a63; --lamp: #ffd23c; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--deep); color: var(--ink); font: 17px/1.4 Alegreya, Georgia, serif; display: grid; grid-template-columns: minmax(0, 1fr) 400px; }
+#stage { position: relative; overflow: hidden; background: #071019; }
+#view { position: absolute; display: block; image-rendering: pixelated; }
+#view.hot { cursor: pointer; }
+#tip { position: fixed; z-index: 2; pointer-events: none; background: var(--deep); padding: 5px 11px 6px; font-size: 16px; line-height: 1.3; max-width: 320px; width: max-content; transform: translate(-50%, -100%); }
+#side { display: flex; flex-direction: column; height: 100vh; padding: 20px 24px 16px; }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+h1, #time { font: 500 34px/1 'Pixelify Sans', 'Courier New', monospace; margin: 0; white-space: nowrap; }
+#time { font-size: 28px; }
+#date { color: var(--soft); }
+#now { margin: 10px 0 14px; min-height: 72px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; color: var(--ink); background: var(--key); border: 0; min-height: 40px; padding: 0 12px; cursor: pointer; white-space: nowrap; }
+button:hover { background: #3c4f86; }
+button:disabled { color: #828896; background: #232732; cursor: default; }
+#board { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; margin-bottom: 10px; }
+#board button { position: relative; min-height: 40px; text-align: left; overflow: hidden; padding: 0 10px 3px; display: flex; justify-content: space-between; align-items: center; }
+#board button::after { content: attr(data-is); color: var(--soft); font-size: 15px; }
+#board button i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--lamp); width: 0; }
+#board button[data-is=done] i { background: #7fd08a; } #board button[data-is='needs redoing'] i { background: #f0605a; }
+#board button[aria-pressed=true] { background: #4b61a4; } #board button:disabled { color: var(--soft); }
+#launch { background: #b3252b; font-weight: 500; } #launch:hover { background: #cf3238; } #launch:disabled { background: #3a2329; color: #a08a8f; }
+#look { position: absolute; left: 16px; bottom: 16px; background: var(--deep); }
+#sound[aria-pressed=true] { background: var(--ink); color: var(--deep); }
+button:focus-visible, #log:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+#next.ready { background: var(--lamp); color: #2a1c05; }
+#log { flex: 1; min-height: 120px; overflow-y: auto; margin: 16px 0 0; padding: 0 12px 0 0; list-style: none; scrollbar-color: #46517a transparent; }
+#log li { display: grid; grid-template-columns: 54px minmax(0, 1fr); padding: 4px 0; color: var(--soft); }
+#log li:last-child { color: var(--ink); }
+#log time { font-variant-numeric: tabular-nums lining-nums; }
+@media (max-width: 1000px) { body { display: block; height: auto; } #stage { height: 62vh; } #side { height: auto; } #log { flex: none; height: 320px; } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="view" role="img" aria-label="A shipyard hangar at night with a half-built Gundam standing in it. The log says what happens."></canvas><button id="look">Look outside</button></div>
+<div id="tip" hidden></div>
+<div id="side">
+  <div class="head"><h1>Night shift</h1><span id="time">16:00</span></div>
+  <span id="date"></span>
+  <p id="now" aria-live="polite"></p>
+  <div id="board"></div>
+  <div class="row" style="margin-bottom: 8px">
+    <button id="noodles" title="Everybody stops for a quarter of an hour and works better afterwards">Noodles</button>
+    <button id="test" title="Tired people make mistakes. Better to find out in here">Pull the big lever</button>
+    <button id="launch" title="It needs a boiler and two legs. The rest is up to you">Launch</button>
+  </div>
+  <div class="row">
+    <button id="play">Pause</button>
+    <button id="speed">Speed 1×</button>
+    <button id="skip">Next hour</button>
+    <button id="sound" aria-pressed="false">Sound</button>
+    <button id="next">Another night</button>
+  </div>
+  <ol id="log" tabindex="0" aria-label="The night's log"></ol>
+</div>
+<script src="../pixels.js"></script>
+<script src="../lighthouse/village.js"></script>
+<script src="../lighthouse/tide.js"></script>
+<script src="../lighthouse/eastport.js"></script>
+<script src="../lighthouse/sea.js"></script>
+<script src="../kaiju/kaiju.js"></script>
+<script src="../kaiju/paint.js"></script>
+<script src="../kaiju/sound.js"></script>
+<script src="night.js"></script>
+<script src="robot.js"></script>
+<script src="paint.js"></script>
+<script src="sound.js"></script>
+<script>
+{
+  const { createMecha, DT, clock, JOBS, NAME, MID, CART, BUNKS, LEVEL } = Mecha, { W, H, FLOOR } = createHangarPainter, $ = id => document.getElementById(id);
+  const view = $('view'), stage = $('stage'), tip = $('tip'), painter = createHangarPainter(view), sound = createHangarSound(), SPEEDS = [1, 3, 10], still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let S, playing = !still, speed = 0, written = 0, owed = 0, last = 0, drawn = 0, mouse = null, shown = '', said = '', time = 0, touched = false, k = 1, oy = 0, look = 288, outside = false, buttons = {};
+
+  const today = () => { const d = new Date(); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2020, 0, 1)) / 864e5); };
+  const fromHash = () => { const m = /^#night-(\d{1,6})$/.exec(location.hash); return m ? +m[1] : today(); };
+  function begin(n) { S = createMecha(n); painter.setNight(S); written = owed = 0; said = ''; outside = false; went = false; look = MID; $('look').textContent = 'Look outside'; $('log').textContent = ''; $('next').classList.remove('ready'); $('date').textContent = S.date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); window.shift = S; }
+  let went = false; for (const j of JOBS) { const b = document.createElement('button'); b.innerHTML = '<i></i>'; b.prepend(j.name); b.onclick = () => { if (!S.done) S.setFirst(j.id); }; $('board').append(b); buttons[j.id] = b; }
+  function write() { const d = $('log'); if (written === S.log.length) return; const stay = d.scrollHeight - d.scrollTop - d.clientHeight > 40; for (; written < S.log.length; written++) { const e = S.log[written], li = document.createElement('li'), t = document.createElement('time'), s = document.createElement('span'); t.textContent = e.time; s.textContent = e.text; li.append(t, s); d.append(li); } if (!stay) d.scrollTop = d.scrollHeight; }
+
+  // ---- the picture is as tall as the window when that leaves enough of the city showing, and follows the visitor
+  function fit() { const w = stage.clientWidth, h = stage.clientHeight; k = Math.max(w / W, Math.min(h / H, w / (w < 600 ? 230 : 330))); oy = (h - H * k) * (H * k > h ? .8 : .5); Object.assign(view.style, { width: W * k + 'px', height: H * k + 'px', top: oy + 'px' }); pan(1); }
+  function pan(a) { const w = stage.clientWidth, half = w / k / 2, b = S.bot, c = S.city.K, x = !outside ? b.in === 'hangar' ? b.walked > 1 ? b.x : w / k > 460 ? 288 : MID : MID : b.in === 'city' ? c.mood !== 'gone' && S.city.called ? (b.x * 1.3 + c.x) / 2.3 : b.x : S.city.called && c.mood !== 'gone' ? c.x + c.dir * 30 : 230; look += (Math.max(half, Math.min(W - half, x)) - look) * a; view.style.left = Math.round(w / 2 - look * k) + 'px'; }
+  new ResizeObserver(fit).observe(stage);
+
+  // ---- pointing at things
+  const PLACE = { head: [58, 92], voice: [80, 92], core: [84, 146], hands: [168, 190] };
+  function under(e) {
+    const r = view.getBoundingClientRect(), x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k, b = S.bot;
+    if (outside) { const p = painter.city.pose, c = S.city.K; if (b.in === 'city' && Math.abs(x - b.x) < 26 && y > 70 && y < 263) return { text: `${NAME}, ${b.doing}` }; if (p.top && y > p.top - 4 && y < 262 && Math.abs(x - c.x) < (c.lie > .5 ? 96 : 44)) return { text: `${c.named || 'It'}${c.awake ? '' : ', fast asleep'}` }; const l = S.city.lots.find(l => l.mended && Math.abs(l.x - x) < l.w / 2 && y > 262 - l.h && y < 266); return l ? { text: `Put back by ${NAME}. The corners are nearly square` } : null; }
+    const who = S.people.find(p => !p.aboard && Math.abs(p.x - x) < 6 && Math.abs(painter.footY(p) - 6 - y) < 8 && (p.act !== 'home' || p.chief || p.pilot || S.started && S.t > S.started + p.late)); if (who) return { text: `${who.name}, ${who.who}. ${who.act === 'nap' && who.until ? 'Asleep' : who.act === 'noodles' ? 'Noodles' : who.working && S.t - who.working < .5 && who.job ? `Working on ${who.job.long}${who.tired > .7 ? ', and very tired' : ''}` : who.pilot ? 'Reading the manual' : who.chief ? 'Counting things' : who.act === 'watch' ? 'Watching' : 'On the way'}` };
+    if (Math.abs(x - CART - 4) < 18 && y > 226 && y < 268) return { text: 'The noodle cart. Click to call everybody', click: () => S.noodles() }; if (Math.abs(x - BUNKS - 5) < 28 && y > 234 && y < 268) return { text: 'Two bunks, for when somebody cannot hold a spanner straight' }; if (x < 122 && y > 116 && y < 268) return { text: 'The big door. Click to look outside', click: () => peek(true) };
+    if (b.in === 'hangar' && b.walked < 1 && Math.abs(x - MID) < 66 && y > 44 && y < 268) { const d = x - MID, id = y < 86 && Math.abs(d) < 28 ? 'head' : Math.abs(d) > 32 && y > 168 && y < 192 ? 'hands' : Math.abs(d) > 32 && y < 170 ? d < 0 ? 'armL' : 'armR' : y < 148 ? 'core' : d < 0 ? 'legL' : 'legR', j = S.jobs.find(j => j.id === id); return { text: `${j.name}, ${j.done >= 1 ? 'finished' : `${Math.floor(j.done * 100)} per cent. Click to do this first`}`, click: j.done < 1 && !S.launched ? () => S.setFirst(id) : null }; }
+    return null;
+  }
+  function peek(v) { outside = v; look = v && S.bot.in !== 'city' ? 300 : look; $('look').textContent = v ? 'Back to the hangar' : 'Look outside'; pan(1); }
+  view.addEventListener('pointermove', e => { mouse = e; }); view.addEventListener('pointerleave', () => { mouse = null; }); view.addEventListener('click', e => { const o = under(e); if (o && o.click && !S.done) o.click(); });
+  $('look').onclick = () => peek(!outside); $('noodles').onclick = () => S.noodles(); $('test').onclick = () => S.test(); $('launch').onclick = () => S.launch();
+  function setPlay(v) { playing = v; $('play').textContent = v ? 'Pause' : 'Play'; } $('play').onclick = () => setPlay(!playing); $('speed').onclick = () => { speed = (speed + 1) % SPEEDS.length; $('speed').textContent = `Speed ${SPEEDS[speed]}×`; };
+  $('skip').onclick = () => { const to = Math.min(960, (Math.floor(S.t / 60 + .001) + 1) * 60); while (!S.done && S.t < to) S.tick(); S.events.length = 0; pan(1); }; $('sound').onclick = () => $('sound').setAttribute('aria-pressed', sound.toggle());
+  $('next').onclick = () => { const day = 1 + Math.floor(Math.random() * 62), n = Math.round((Date.UTC(2020 + Math.floor(Math.random() * 27), 11, day) - Date.UTC(2020, 0, 1)) / 864e5); history.replaceState(null, '', '#night-' + n); begin(n); setPlay(true); }; addEventListener('hashchange', () => begin(fromHash()));
+
+  function status() {
+    const K = S.city.K, tired = S.people.filter(p => p.tired > .7).length; let text; if (S.done) text = 'Morning.'; else if (!S.started) text = 'You are the foreman. Nothing is happening here, and nothing has for years.'; else if (S.launched) text = S.bot.in === 'hangar' ? `${NAME} is ${S.bot.doing || 'getting up steam'}. Stand back.` : `${NAME} is ${S.bot.doing}.`; else if (S.late) text = 'Too late for tonight.';
+    else if (S.canLaunch() && S.jobs.some(j => j.done < 1)) text = `It could walk now, if you wanted. ${K.awake ? 'It is still awake out there.' : 'It is asleep out there.'}`; else if (tired > 3) text = `${tired} people are very tired, and tired people make mistakes. There are noodles.`; else text = 'Click a part to have it done first. It needs a boiler and two legs before it can go anywhere.';
+    if (text !== said) $('now').textContent = said = text; for (const j of S.jobs) { const b = buttons[j.id], is = j.known && j.done < 1 ? 'needs redoing' : j.done >= 1 ? 'done' : `${Math.floor(j.done * 100)}%`; b.dataset.is = is; b.lastChild.style.width = j.done * 100 + '%'; b.setAttribute('aria-pressed', S.first === j.id); b.disabled = j.done >= 1 || !!S.launched || S.done; } $('noodles').disabled = !S.started || !!S.launched || S.t - S.noodlesAt < 60; $('test').disabled = !S.started || !!S.launched || S.tested && S.t - S.tested < 12; $('launch').disabled = !S.canLaunch();
+  }
+  function loop(ms) {
+    requestAnimationFrame(loop); const dt = Math.min(.1, (ms - last) / 1000 || 0); last = ms; if (playing) { time += dt; owed += dt * SPEEDS[speed] / DT; const n = Math.floor(owed); owed -= n; for (let i = 0; i < n; i++) { S.tick(); if (sound.on) for (const e of S.cityEvents) sound.city.event(e); } }
+    for (const e of S.events) sound.event(e); S.events.length = 0; sound.update(S, playing && !S.done, SPEEDS[speed], outside); if (S.out && !went) { went = true; peek(true); } if (ms - drawn < 30) return; drawn = ms; painter.frame(time, outside); pan(playing ? .035 : 0); if (oy > 0) stage.style.background = painter.sky; write(); status(); $('time').textContent = clock(S.t); if (S.done) $('next').classList.add('ready');
+    const o = mouse && under(mouse), text = o ? o.text : ''; view.classList.toggle('hot', !!(o && o.click)); if (text !== shown) { tip.textContent = shown = text; tip.hidden = !text; } if (text) { tip.style.left = Math.max(170, Math.min(innerWidth - 170, mouse.clientX)) + 'px'; tip.style.top = Math.max(tip.offsetHeight + 4, mouse.clientY - 14) + 'px'; }
+  }
+  begin(fromHash()); fit(); setPlay(playing); requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

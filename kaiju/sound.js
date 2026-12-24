@@ -17,7 +17,8 @@ window.createKaijuSound = function () {
   return {
     get on() { return on; }, start,
     toggle() { on = !on; Pixels.aloud(on, () => ac); if (!ac) start(); ac.resume(); this.level(on); return on; },
-    level(v) { on = v; master.gain.setTargetAtTime(v ? 1 : 0, ac.currentTime, .3); },
+    wake() { ac.resume(); },
+    level(v) { on = !!v; master.gain.setTargetAtTime(+v, ac.currentTime, .3); },
     update(S, playing, speed) {
       if (!on || !ac) return; const t = ac.currentTime, set = (g, v, w = .3) => g.gain.setTargetAtTime(v, t, w), live = S.lights && (!S.called || !S.K.awake || S.gone);
       set(wind, playing ? .014 + Math.abs(S.village.wind) * .004 : 0); set(sea, playing ? .05 + .03 * S.sea.rough : 0); set(hum, playing && live ? .016 : 0); set(wailGain, playing && S.siren ? .045 : 0, .5); wail.frequency.setTargetAtTime(S.siren ? 300 + 210 * Math.sin(t * .8) : 90, t, S.siren ? .15 : 1.2);

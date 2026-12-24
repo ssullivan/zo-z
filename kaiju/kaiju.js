@@ -57,7 +57,7 @@ function createKaiju(night) {
     crush(l, sees ? '' : 'dark');
   }
   function crush(l, why) {
-    l.down = S.t || .01; S.stats.crushed++; S.stats.hurt += l.inside; thud(1); for (let i = 0; i < 16; i++) S.rubble.push({ x: l.x + rnd(-l.w / 2, l.w / 2), y: rnd(2, l.h), vx: rnd(-26, 26), vy: rnd(10, 60), t: 0 });
+    l.down = S.t || .01; l.mended = 0; S.stats.crushed++; S.stats.hurt += l.inside; thud(1); for (let i = 0; i < 16; i++) S.rubble.push({ x: l.x + rnd(-l.w / 2, l.w / 2), y: rnd(2, l.h), vx: rnd(-26, 26), vy: rnd(10, 60), t: 0 });
     if (l === sub) { S.cutUntil = S.t + 75; S.events.push('fuse'); say('It trod on the substation. Half the city went dark, and it hopped, which cost two more windows.'); return; }
     if (R() < .4) S.fires.push({ x: l.x, y: 4, size: .4, tower: null }); const n = S.stats.crushed;
     if (n === 1) say(why === 'dark' ? 'In the blackout it could not see its own feet. It trod on an empty house, and stood quite still afterwards.' : `It went through ${l.kind === 'cafe' ? 'the café' : l.kind === 'fish' ? 'the fish market' : 'an empty house'} without slowing down.`); else if (l.kind === 'fish') say('The fish market is flat. It ate what was in it.'); else if (l.kind === 'cafe') say('The café is gone. The cups on the end shelf are not even chipped.'); else if (n % 5 === 0) say(`${cap(num(n))} buildings down now. All of them empty.`);
