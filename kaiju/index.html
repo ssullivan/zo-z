@@ -84,7 +84,7 @@ button:focus-visible, #log:focus-visible { outline: 2px solid var(--lamp); outli
   function write() { const d = $('log'); if (written === S.log.length) return; const stay = d.scrollHeight - d.scrollTop - d.clientHeight > 40; for (; written < S.log.length; written++) { const e = S.log[written], li = document.createElement('li'), t = document.createElement('time'), s = document.createElement('span'); t.textContent = e.time; s.textContent = e.text; li.append(t, s); d.append(li); } if (!stay) d.scrollTop = d.scrollHeight; }
 
   // ---- the picture is as tall as the window when that leaves enough of the city showing, and follows the visitor
-  function fit() { const w = stage.clientWidth, h = stage.clientHeight; k = Math.max(w / W, Math.min(h / H, w / 330)); oy = (h - H * k) * (H * k > h ? .8 : .5); Object.assign(view.style, { width: W * k + 'px', height: H * k + 'px', top: oy + 'px' }); pan(1); }
+  function fit() { const w = stage.clientWidth, h = stage.clientHeight; k = Math.max(w / W, Math.min(h / H, w / (w < 600 ? 230 : 330))); oy = (h - H * k) * (H * k > h ? .8 : .5); Object.assign(view.style, { width: W * k + 'px', height: H * k + 'px', top: oy + 'px' }); pan(1); }
   function pan(a) { const w = stage.clientWidth, half = w / k / 2, K = S.K, there = S.called && K.mood !== 'gone', x = there ? K.x + K.dir * 30 : S.called ? 260 : 220; look += (Math.max(half, Math.min(W - half, x)) - look) * a; view.style.left = Math.round(w / 2 - look * k) + 'px'; }
   new ResizeObserver(fit).observe(stage);
 

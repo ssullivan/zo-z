@@ -25,7 +25,7 @@ window.createSeaSound = function () {
   const bell = (f, at, vol, dur) => { for (const [m, v, d] of [[1, 1, 1], [2.02, .5, .7], [2.76, .35, .5], [5.4, .16, .25]]) tone(f * m, at, dur * d, vol * v); };
   return {
     get on() { return on; }, start,
-    toggle() { if (!ac) start(); on = !on; ac.resume(); this.level(on); next = Math.max(next, ac.currentTime + .4); return on; },
+    toggle() { on = !on; Pixels.aloud(on, () => ac); if (!ac) start(); ac.resume(); this.level(on); next = Math.max(next, ac.currentTime + .4); return on; },
     level(v) { on = v; master.gain.setTargetAtTime(v ? 1.7 : 0, ac.currentTime, .3); },
     update(S, playing) {
       if (!on || !ac) return; const t = ac.currentTime, r = S.rough, set = (g, v) => g.gain.setTargetAtTime(playing ? v : 0, t, .35);

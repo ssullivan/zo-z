@@ -32,7 +32,7 @@ window.createHouseSound = function () {
   };
   return {
     get on() { return on; }, start,
-    toggle() { if (!ac) start(); on = !on; ac.resume(); this.level(on); return on; },
+    toggle() { on = !on; Pixels.aloud(on, () => ac); if (!ac) start(); ac.resume(); this.level(on); return on; },
     level(v) { on = v; master.gain.setTargetAtTime(v ? 1.3 : 0, ac.currentTime, .3); },
     // `ear` is the flat being listened to, or null for the stairs
     update(S, playing, speed, ear) {

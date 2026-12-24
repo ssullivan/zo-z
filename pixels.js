@@ -30,5 +30,8 @@ const rgb = c => [(c >> 16) / 255, (c >> 8 & 255) / 255, (c & 255) / 255];
 function develop(C, out, W, H) {
   for (let i = 0, N = W * H; i < N; i++) { const x = i % W, y = i / W | 0, b = BAYER[(y & 3) * 4 + (x & 3)], j = i * 3, o = i * 4; for (let c = 0; c < 3; c++) { let q = C[j + c]; q = q > .8 ? .8 + (1 - exp((.8 - q) * 5)) * .2 : q; out[o + c] = min(255, floor(max(0, q) * 28 + b) * 9.107); } out[o + 3] = 255; }
 }
-window.Pixels = { clamp, mix, mix3, FIRE, hour, tex, rgb, develop };
+// An iPhone on silent mutes a page unless the page says it is playing something, and it may stop the sound while the page is away.
+function aloud(on, context) { if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto'; aloud.now = on ? context : null; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && aloud.now) aloud.now().resume(); });
+window.Pixels = { clamp, mix, mix3, FIRE, hour, tex, rgb, develop, aloud };
 })();

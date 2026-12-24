@@ -18,7 +18,7 @@ window.createTrainSound = function () {
   const clack = (at, v) => { burst(at, .07, .15 * v, 340, 2.4); tone(190, at, .06, .10 * v, 'triangle'); };
   return {
     get on() { return on; }, start,
-    toggle() { if (!ac) start(); on = !on; ac.resume(); this.level(on); return on; },
+    toggle() { on = !on; Pixels.aloud(on, () => ac); if (!ac) start(); ac.resume(); this.level(on); return on; },
     level(v) { on = v; master.gain.setTargetAtTime(v ? 1.5 : 0, ac.currentTime, .3); },
     update(S, playing, speed = 1) {
       if (!on || !ac) return; const t = ac.currentTime, k = Math.min(1, S.v / 100), set = (g, v) => g.gain.setTargetAtTime(playing ? v : 0, t, .25), tunnel = S.x > 22000 && S.x < 23200 ? 1.8 : 1;
